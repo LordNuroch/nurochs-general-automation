@@ -1,0 +1,40 @@
+{
+    "id": "nurochs-general-automations",
+    "title": "Nuroch's General Automations",
+    "description": "General PF2e automation and the shared engine for the other Nuroch modules: save prompts, NPC saves and the Saves list on cards, area placement, Hero Point rerolls and GM adjustments, Stunned/Frightened and persistent damage each turn, self-effects on use, afflictions, end-of-turn saves, Treat Wounds and Battle Medicine, and temporarily immune.",
+    "version": "1.1.0",
+    "authors": [
+        {
+            "name": "Nuroch"
+        }
+    ],
+    "compatibility": {
+        "minimum": "13.341",
+        "verified": "14.365"
+    },
+    "relationships": {
+        "systems": [
+            {
+                "id": "pf2e",
+                "type": "system",
+                "compatibility": {
+                    "minimum": "7.0.0"
+                }
+            }
+        ]
+    },
+    "esmodules": [
+        "scripts/engine.js",
+        "scripts/main.js"
+    ],
+    "styles": [
+        "styles/module.css"
+    ],
+    "languages": [
+        {
+            "lang": "en",
+            "name": "English",
+            "path": "lang/en.json"
+        }
+    ]
+}
