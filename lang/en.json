@@ -73,6 +73,30 @@
             "selfEffects": {
                 "name": "Apply self-effects automatically",
                 "hint": "When you use an action or feat that gives you an effect (a stance, Rage, Channel Elements, Raise a Shield…), the effect goes on right away, as if you'd clicked Apply Effect. Choices on the effect, like the kinetic aura's size, are still asked."
+            },
+            "actionTracker": {
+                "name": "Action tracker",
+                "hint": "A small panel shows the actions left on the current turn (3, +1 quickened, less for stunned and slowed), what was spent, and what's still waiting (Sustaining, Raising a Shield). Players see it on their own turns, the GM on every turn. Click a pip to correct the count. Drag it by its name."
+            },
+            "trackerCountMoves": {
+                "name": "Action tracker: count moves",
+                "hint": "Moving your token on your turn counts as Striding (one action per your Speed's worth of movement; moves in a row add up). Moves made by effects (pushes, teleports) don't count."
+            },
+            "trackerPanel": {
+                "name": "Action tracker: show the panel to me",
+                "hint": "Just for you (each player and GM chooses). Turn it off to hide the panel; the count is still kept."
+            },
+            "flatChecks": {
+                "name": "Concealed and hidden flat checks",
+                "hint": "Attacks and targeted actions against a concealed (DC 5) or hidden (DC 11) creature roll the flat check, and a failure turns the roll into a miss. Targeted spells roll one per target and leave out targets that fail. Dazzled and blinded attackers and Blind-Fight count. Off when PF2e Flat Check or PF2e Perception is on."
+            },
+            "maneuvers": {
+                "name": "Grapple, Trip, Shove and Disarm results",
+                "hint": "Applies the result when the check is rolled: grabbed or restrained, prone (and Trip's critical damage), the push (you choose how far), a dropped weapon or a weakened grip, and the critical-failure drawbacks to the one who tried. A changed result takes back the old one."
+            },
+            "potions": {
+                "name": "Potions and elixirs",
+                "hint": "Using a potion or elixir gives its healing and the effects its text links to whoever drinks it: you, or the one creature you have targeted."
             }
         },
         "Degree": {
@@ -205,6 +229,76 @@
         },
         "Lucky": {
             "Action": "That's My Number"
+        },
+        "Tracker": {
+            "Left": "{left} of {total} left",
+            "PipHint": "Click to mark spent or not spent",
+            "Fewer": "One action fewer this turn",
+            "More": "One more action this turn",
+            "Quickened": "Quickened +1",
+            "Stunned": "Stunned {value}: −{lost}",
+            "StunnedAll": "Stunned: can't act",
+            "Slowed": "Slowed {value}",
+            "Strike": "Strike",
+            "Stride": "Stride",
+            "Sustain": "Sustain {name}",
+            "RaiseShield": "Raise a Shield",
+            "Area": "Area"
+        },
+        "Flat": {
+            "Passed": "Flat check {why} {target} DC {dc}: {value}, passed",
+            "Failed": "Flat check {why} {target} DC {dc}: {value}, failed (no effect)",
+            "Reason": {
+                "concealed": "(concealed)",
+                "hidden": "(hidden)",
+                "undetected": "(undetected)",
+                "invisible": "(invisible)",
+                "dazzled": "(you're dazzled)",
+                "blinded": "(you're blinded)"
+            }
+        },
+        "Maneuver": {
+            "Grabbed": "{target} is grabbed by {name} until the end of {name}'s next turn.",
+            "Restrained": "{target} is restrained by {name} until the end of {name}'s next turn.",
+            "GrabbedBy": "Grabbed by {name}",
+            "RestrainedBy": "Restrained by {name}",
+            "GrappleText": "Ends at the end of {name}'s next turn, or sooner if {name} moves or this creature Escapes.",
+            "Released": "{target} is released.",
+            "GrappleFailTitle": "Grapple: critical failure",
+            "GrappleFailAsk": "{name} critically failed to Grapple {target}. {target} can grab {name} or knock them prone.",
+            "GrabBack": "Grab them",
+            "KnockProne": "Knock them prone",
+            "Neither": "Neither",
+            "GrabbedBack": "{target} grabs {name}.",
+            "SelfProne": "{name} falls prone.",
+            "Tripped": "{target} falls prone.",
+            "TrippedHard": "{target} falls prone and takes 1d6 bludgeoning damage.",
+            "TripDamage": "Trip (critical success)",
+            "ShoveTitle": "Shove",
+            "ShoveAsk": "How far do you push {target}? (You can Stride after it the same distance.)",
+            "PushFeet": "Push {feet} feet",
+            "NoPush": "Don't push",
+            "Pushed": "{target} is pushed {feet} feet.",
+            "PushBlocked": "{target} can't be pushed that way (something is in the way).",
+            "DisarmTitle": "Disarm",
+            "DisarmAsk": "Which item of {target}'s?",
+            "Dropped": "{target} drops {item}; it falls to the ground in its space.",
+            "DropByHand": "{target} drops {item}. It's written as an attack, so take it off the creature by hand.",
+            "NothingHeld": "{target} isn't holding anything this module can find.",
+            "WeakGrip": "Weakened grip: {item}",
+            "WeakGripLabel": "Weakened grip",
+            "WeakGripText": "−2 to attacks with {item} (and checks that need a firm grasp on it) until the end of this creature's turn. Attempts to Disarm it of {item} get +2. From {name}'s Disarm.",
+            "Weakened": "{target}'s grip on {item} is weakened: −2 to attacks with it until the end of its turn, and +2 to Disarm it.",
+            "DisarmFumble": "Off-guard (failed Disarm)",
+            "SelfOffGuard": "{name} is off-guard until the start of their next turn.",
+            "MovedAway": "{name} moved: {target} is no longer grabbed or restrained by them.",
+            "Escaped": "{name} escapes."
+        },
+        "Drink": {
+            "Given": "For {name}",
+            "HealedOnCard": "Healing applied to {name} automatically",
+            "Healed": "regains {amount} HP",
+            "Done": "{item}: <strong>{name}</strong> {what}."
         }
     }
 }

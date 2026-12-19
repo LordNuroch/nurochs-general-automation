@@ -1,6 +1,7 @@
 /**
  * Nuroch's General Automations
- * Afflictions, saves at the end of each turn, Treat Wounds and Battle Medicine, "temporarily immune", and self-effects on use.
+ * Afflictions, saves at the end of each turn, Treat Wounds and Battle Medicine, "temporarily immune", self-effects on use,
+ * and for players: the action tracker, concealed/hidden flat checks, Grapple/Trip/Shove/Disarm results, potions and elixirs.
  * The save, target and area engine the other Nuroch modules use is in engine.js.
  */
 
@@ -11,6 +12,10 @@ import * as Ongoing from "./ongoing.js";
 import * as Immunity from "./immunity.js";
 import * as Medicine from "./medicine.js";
 import * as SelfEffects from "./self-effects.js";
+import * as Turns from "./turns.js";
+import * as FlatChecks from "./flat-checks.js";
+import * as Maneuvers from "./maneuvers.js";
+import * as Drinks from "./drinks.js";
 
 function registerSettings() {
     const reg = (key, data) =>
@@ -29,6 +34,13 @@ function registerSettings() {
     reg("immunities", { type: Boolean, default: true });
     reg("privateNpcSaves", { type: Boolean, default: true });
     reg("selfEffects", { type: Boolean, default: true });
+    const rerender = () => Turns.scheduleRender();
+    reg("actionTracker", { type: Boolean, default: true, onChange: rerender });
+    reg("trackerCountMoves", { type: Boolean, default: true });
+    reg("trackerPanel", { type: Boolean, default: true, scope: "client", onChange: rerender });
+    reg("flatChecks", { type: Boolean, default: true });
+    reg("maneuvers", { type: Boolean, default: true });
+    reg("potions", { type: Boolean, default: true });
 }
 
 const on = () => !!setting("enabled");
@@ -55,13 +67,18 @@ Hooks.once("init", () => {
 Hooks.once("ready", () => {
     if (game.system?.id !== "pf2e") return;
 
+    // Registered after the save engine's (setup), so the targets it records are there to check
     Hooks.on("preCreateChatMessage", (message, _data, _options, userId) => {
-        if (on()) Medicine.onPreCreate(message, userId);
+        if (!on()) return;
+        Medicine.onPreCreate(message, userId);
+        FlatChecks.onPreCreate(message, userId);
+        Drinks.onPreCreate(message, userId);
     });
 
     Hooks.on("createChatMessage", async (message, _options, userId) => {
         if (!on()) return;
         if (userId === game.user.id) {
+            FlatChecks.onCreateMine(message);
             await SelfEffects.selfEffectFor(message);
             await Medicine.onBattleMedicineCard(message).catch((err) => warn("Battle Medicine", err));
         }
@@ -78,12 +95,31 @@ Hooks.once("ready", () => {
         await run(Immunity.onCheck, "Immunity");
         await run(Medicine.onTreatWoundsCheck, "Treat Wounds");
         await run(Medicine.onTreatWoundsRoll, "Treat Wounds");
+        await run(Turns.onMessage, "Action tracker");
+        await run(Maneuvers.onCheck, "Grapple, Trip, Shove, Disarm");
+        await run(Maneuvers.onEscape, "Escape");
+        await run(Drinks.onDrink, "Potions and elixirs");
     });
 
-    Hooks.on("updateChatMessage", async (message) => {
+    Hooks.on("updateChatMessage", async (message, changes) => {
         if (!on() || !isActiveGM()) return;
         await Outcomes.onCard(message).catch((err) => warn("Card", err));
+        await Maneuvers.onUpdate(message, changes).catch((err) => warn("Grapple, Trip, Shove, Disarm", err));
     });
+
+    // Action tracker: the count starts with the turn; the panel follows the encounter
+    Hooks.on("pf2e.startTurn", (combatant) => {
+        if (on()) Turns.onStartTurn(combatant);
+    });
+    Hooks.on("updateToken", (doc, changes, options) => {
+        if (!on() || !isActiveGM()) return;
+        Turns.onTokenMoved(doc, changes, options).catch((err) => warn("Action tracker", err));
+        Maneuvers.onTokenMoved(doc, changes, options).catch((err) => warn("Grapple", err));
+    });
+    for (const hook of ["updateCombat", "updateCombatant", "deleteCombat", "createCombat", "combatStart", "canvasReady", "createItem", "deleteItem", "updateItem"]) {
+        Hooks.on(hook, () => Turns.scheduleRender());
+    }
+    Turns.scheduleRender();
 
     // The end of a creature's turn: its end-of-turn saves, and its afflictions' intervals
     Hooks.on("pf2e.endTurn", async (combatant) => {

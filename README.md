@@ -3,7 +3,8 @@
 General automation for the Pathfinder 2e system on Foundry VTT (V13–V14), and the shared engine the other Nuroch
 modules build on: saves (NPC saves rolled, player prompts, all saves on one card), placing areas, Hero Point rerolls
 and GM adjustments, Stunned/Frightened and persistent damage each turn, self-effects on use, afflictions, saves at the
-end of each turn, Treat Wounds and Battle Medicine, and "temporarily immune". It works on its own; PF2e Nuroch's Spell
+end of each turn, Treat Wounds and Battle Medicine, "temporarily immune", and for players an action tracker,
+concealed/hidden flat checks, Grapple/Trip/Shove/Disarm results, and potions and elixirs. It works on its own; PF2e Nuroch's Spell
 Automation and Class Automation need it.
 
 The GM's client does the work, so a GM has to be logged in. Players always roll their own saves: they get a prompt
@@ -96,6 +97,61 @@ effect goes on right away, as if you'd clicked the card's Apply Effect button. A
 stacked; a short effect is replaced. Choices on the effect, like the kinetic aura's size, are still asked. Setting:
 "Apply self-effects automatically".
 
+## For players
+
+### Action tracker
+A small panel shows the actions left on the current turn. Players see it on their own creatures' turns; the GM sees
+every turn. Drag it by its name to move it.
+
+- **Actions at the start of the turn:** 3, plus 1 when quickened, minus what stunned and slowed take (stunned
+  overrides slowed; a stun with a duration and no value means no actions). The panel says why.
+- **Counted from what you do:** Strikes and other attack rolls, spells by their casting actions (a spell's own attack
+  roll isn't counted again), actions and feats with an action cost, skill actions (Trip, Demoralize, Seek…), using a
+  consumable, and moving your token (a Stride for each Speed's worth of movement; moves in a row add up). Reactions,
+  free actions, damage rolls and saves aren't counted. Pushes and other forced moves aren't either.
+- **Fixing it:** click a pip to mark it spent or not spent, and the − and + buttons change the turn's total.
+- **Still waiting:** spells and areas you're Sustaining, and Raise a Shield when you hold a shield that isn't
+  raised. Using Sustain ticks the spell off; click a reminder to tick it yourself.
+
+### Concealed and hidden targets
+When you target a creature that's concealed from you, the DC 5 flat check is rolled for you (DC 11 when it's hidden,
+undetected or invisible; also when you're dazzled, DC 5, or blinded, DC 11). The result is written on the card.
+
+- **Attacks** (Strikes, spell attacks, blasts) **and targeted actions** (Trip, Demoralize…): a failed flat check makes
+  the roll a miss, so no damage or effect follows. A Hero Point reroll of the attack keeps the failed flat check.
+- **Targeted spells without an attack roll:** each concealed or hidden target gets its own flat check. A target that
+  fails it is taken off the spell's targets, so it isn't asked to save and takes no damage. Area spells don't need one.
+- **Blind-Fight:** no check against concealed creatures, and DC 5 against hidden ones.
+- It steps aside when PF2e Flat Check or PF2e Perception is on.
+
+### Grapple, Trip, Shove and Disarm
+The result is applied when the check is rolled:
+
+| Action | Critical success | Success | Failure | Critical failure |
+|---|---|---|---|---|
+| Grapple | restrained | grabbed | releases a creature you had | released; the target grabs you or knocks you prone (its choice) |
+| Trip | prone and 1d6 bludgeoning | prone | — | you fall prone |
+| Shove | pushed up to 10 feet | pushed up to 5 feet | — | you fall prone |
+| Disarm | the weapon drops to the ground | −2 to its attacks with that item until the end of its turn | — | you're off-guard until the start of your next turn |
+
+- **Grabbed and restrained** last until the end of the grappler's next turn. They end sooner when the grappler moves
+  or the creature Escapes.
+- **Shove:** you choose how far (or not at all). The push goes straight away from you and stops at walls and other
+  creatures.
+- **Disarm:** if the creature holds more than one item, you choose which. An NPC whose weapon is written only as an
+  attack gets a note to take it away by hand.
+- **A changed result** (a Hero Point reroll, the GM's Adjust) takes back what the old one did: conditions, the push,
+  the dropped weapon, the Trip damage.
+
+### Potions and elixirs
+Using a potion or an elixir gives its healing and its effects to whoever drinks it. That's you, or the one creature
+you have targeted when you use it (feeding a potion to an ally). The card says who got it.
+
+- **Healing:** the system's own healing roll, or the healing written in the item's text, rolled here.
+- **Effects:** the ones the item's text links ("Effect: Elixir of Life", "Effect: Eagle Eye Elixir"…), with their
+  durations. Items that only describe what they do (Antivenom Potion, Cat's Eye Elixir…) are left to you.
+- Poisons aren't included.
+
 ## Afflictions (poisons, diseases, curses)
 
 When a creature fails its save against anything with stages (a poison, a disease, a curse, a monster's venom, a spell
@@ -181,6 +237,12 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Apply persistent damage each turn | on |
 | Roll the persistent damage flat check | on |
 | Apply self-effects automatically | on |
+| Action tracker | on |
+| Action tracker: count moves | on |
+| Action tracker: show the panel to me (each user) | on |
+| Concealed and hidden flat checks | on |
+| Grapple, Trip, Shove and Disarm results | on |
+| Potions and elixirs | on |
 
 The save, area, Hero Point and each-turn settings were Spell Automation's before; they start at their defaults here.
 
