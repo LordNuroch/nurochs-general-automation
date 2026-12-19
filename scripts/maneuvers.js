@@ -348,33 +348,43 @@ export async function onCheck(message, { changed = false } = {}) {
     const action = maneuverOf(message);
     if (!action) return;
     const ctx = message.flags.pf2e.context;
-    const outcome = ctx.outcome;
-    if (!DEGREES.includes(outcome)) return;
-    const actor = message.actor;
-    const token = message.token ?? tokenOf(actor);
-    const target = targetTokenOf(message);
-    if (!actor) return;
+    if (message.flags?.[MOD]?.flatCheck && message.flags[MOD].flatCheck.passed === false) {
+        await resolve({ action, outcome: null, messageId: message.id, actor: message.actor, token: message.token ?? tokenOf(message.actor), target: targetTokenOf(message), isReroll: !!ctx.isReroll, changed });
+        return;
+    }
+    await resolve({ action, outcome: ctx.outcome, messageId: message.id, actor: message.actor, token: message.token ?? tokenOf(message.actor), target: targetTokenOf(message), isReroll: !!ctx.isReroll, changed });
+}
+
+/**
+ * GM: apply a maneuver's result (also used for spells that make one, like Telekinetic Maneuver). A null outcome only
+ * takes back an earlier result. Resolves to the text posted, or null.
+ */
+export async function resolve({ action, outcome, messageId, actor, token = null, target = null, isReroll = false, changed = false }) {
+    if (!isActiveGM() || !actor || !RESULTS[action]) return null;
+    token ??= tokenOf(actor);
     const key = `${actor.uuid}|${action}|${target?.uuid ?? "-"}`;
     const prev = applied.get(key);
     if (prev) {
-        const same = prev.messageId === message.id;
-        if (same && !changed) return;
-        if (same || ctx.isReroll) {
-            if (prev.outcome === outcome && same) return;
+        const same = prev.messageId === messageId;
+        if (same && !changed) return null;
+        if (same || isReroll) {
+            if (prev.outcome === outcome && same) return null;
             await undo(prev);
         }
     }
-    const record = { messageId: message.id, outcome, steps: [], at: Date.now() };
+    const record = { messageId, outcome, steps: [], at: Date.now() };
     applied.set(key, record);
-    if (message.flags?.[MOD]?.flatCheck && message.flags[MOD].flatCheck.passed === false) return;
+    if (!DEGREES.includes(outcome)) return null;
     // Everything but a critical failure needs the target
-    if (!target && outcome !== "criticalFailure") return;
-    if (target && target.actor === actor) return;
+    if (!target && outcome !== "criticalFailure") return null;
+    if (target && target.actor === actor) return null;
     try {
         const text = await RESULTS[action]({ record, outcome, actor, token, target });
         if (text) await announce(text, actor);
+        return text ?? null;
     } catch (err) {
         warn(action, err);
+        return null;
     }
 }
 

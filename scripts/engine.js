@@ -313,6 +313,23 @@ function classModuleRolls(message) {
 const npcRolled = new Set();
 
 /** GM: roll the save a card asks for, for every targeted creature no player owns (spells, actions, feats, items) */
+/**
+ * Healing spells (Heal, Harm, Soothe): the creatures they heal, and constructs vitality and void don't touch, make
+ * no save. Heal's vitality harms undead (and void healing); Harm's void harms the living.
+ */
+function exemptFromSave(item, actor) {
+    const parts = Object.values(item?.system?.damage ?? {});
+    const healing = parts.filter((p) => (p?.kinds ?? []).includes("healing"));
+    if (!healing.length || !actor) return false;
+    if (!parts.some((p) => (p?.kinds ?? []).includes("damage"))) return true;
+    const mode = actor.modeOfBeing ?? (actor.traits?.has?.("undead") ? "undead" : actor.traits?.has?.("construct") ? "construct" : "living");
+    const voidHealing = mode === "undead" || !!(actor.system?.attributes?.hp?.negativeHealing ?? actor.attributes?.hp?.negativeHealing);
+    const types = healing.map((p) => p.type);
+    if (types.includes("vitality")) return !voidHealing;
+    if (types.includes("void")) return voidHealing || mode === "construct" || mode === "object";
+    return true;
+}
+
 async function rollNpcSaves(castMessage) {
     if (!setting("rollNpcSaves") || !isActiveGM()) return;
     if (castMessage.flags?.[MOD]?.awaitingArea ?? castMessage.flags?.[SPELL_MOD]?.awaitingArea) return;
@@ -327,6 +344,7 @@ async function rollNpcSaves(castMessage) {
     for (const token of targetsFor(castMessage, castMessage)) {
         const actor = token.actor;
         if (!actor || isPlayerCreature(actor) || actor === user) continue;
+        if (exemptFromSave(spell, actor)) continue;
         if (saveFor(castMessage, token)) continue;
         if (rthAutoRolls(castMessage, token.id, true)) continue; // Reyzor's Target Helper rolls it
         const rolledKey = `${castMessage.id}|${token.id}`;
@@ -763,6 +781,7 @@ async function promptPlayerSaves(message) {
     for (const token of tokens) {
         const actor = token.actor;
         if (!isPlayerCreature(actor)) continue;
+        if (exemptFromSave(request.item ?? spellOf(message) ?? message.item, actor)) continue;
         const key = `${message.id}|${token.id}`;
         if (promptedSaves.has(key)) continue;
         if (saveFor(message, token)) continue;
@@ -1564,7 +1583,8 @@ function renderStoredSaves(message, html) {
     const primary = requests[0] ?? null;
     // Saves Target Helper shows in its own section are left to it
     const extras = requests.slice(1).filter((r) => SAVE_STATS.includes(r.statistic) && !thVariantFor(message, r.statistic));
-    const targets = targetsFor(message, message);
+    const saveItem = primary?.item ?? spellOf(message) ?? message.item;
+    const targets = targetsFor(message, message).filter((tok) => !exemptFromSave(saveItem, tok.actor));
     const hasPrimary = Object.values(saves).some((d) => d?.success);
     if (!hasPrimary && !(extras.length && targets.length)) return;
     const showPrimary = hasPrimary || (primary && !thVariantFor(message, primary.statistic));

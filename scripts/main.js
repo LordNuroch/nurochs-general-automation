@@ -60,6 +60,8 @@ Hooks.once("init", () => {
             tickAfflictions: Afflictions.tick,
             selfEffectFor: SelfEffects.selfEffectFor,
             applySelfEffect: SelfEffects.applySelfEffect,
+            afflictions: { list: Afflictions.afflictionsOn, levelOf: Afflictions.levelOf, reduceStage: Afflictions.reduceStage, cure: Afflictions.cure },
+            maneuvers: { resolve: Maneuvers.resolve },
         };
     }
 });

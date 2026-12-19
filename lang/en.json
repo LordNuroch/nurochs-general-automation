@@ -134,7 +134,8 @@
             "Cured": "<strong>{target}</strong> recovers from {name} ({result}).",
             "Expired": "{name}'s maximum duration is over: <strong>{target}</strong> is no longer afflicted.",
             "Held": "<strong>{target}</strong>: a {result} against {name}. It's virulent, so it takes two successes in a row to go down a stage.",
-            "SaveLabel": "{name} (stage {stage})"
+            "SaveLabel": "{name} (stage {stage})",
+            "CuredBy": "{target} is cured of {name}{reason}."
         },
         "Ongoing": {
             "Name": "{name}: end-of-turn {save} save (DC {dc})",

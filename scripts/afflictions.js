@@ -205,6 +205,7 @@ export async function onInitialSave({ item: given, token, degree, dc, source }) 
     const state = {
         ...aff,
         itemUuid: item?.uuid ?? null,
+        level: Number(item?.level ?? item?.system?.level?.value) || null,
         source: source?.uuid ?? null,
         token: token.uuid,
         stage: Math.min(start, aff.stages.length),
@@ -291,3 +292,40 @@ onGM("afflictionTick", async ({ token }) => {
     if (doc) await tick(doc);
     return true;
 });
+
+/* -------------------------------------------- */
+/*  For other modules (Cleanse Affliction…)     */
+/* -------------------------------------------- */
+
+/** The level of an affliction (its item's level), for counteracting it */
+export function levelOf(effect) {
+    const state = effect?.flags?.[MOD]?.affliction;
+    if (!state) return null;
+    if (typeof state.level === "number") return state.level;
+    const item = state.itemUuid ? fromUuidSync(state.itemUuid) : null;
+    return Number(item?.level ?? item?.system?.level?.value) || null;
+}
+
+/** GM: lower an affliction one stage (cured below stage 1); `mark` is remembered on it (e.g. "cleansed") */
+export async function reduceStage(token, effect, { reason = "", mark = null } = {}) {
+    const state = foundry.utils.deepClone(effect?.flags?.[MOD]?.affliction ?? null);
+    if (!state || !token?.actor) return false;
+    if (mark) state[mark] = true;
+    // in its onset, or already at stage 1: nothing to lower (the mark is still kept)
+    if (state.onsetUntil || state.stage <= 1) {
+        await effect.update({ [`flags.${MOD}.affliction`]: state }).catch(() => {});
+        return false;
+    }
+    state.stage -= 1;
+    await enterStage(token, effect, state, effect.img, { reason });
+    return true;
+}
+
+/** GM: end an affliction */
+export async function cure(token, effect, { reason = "" } = {}) {
+    const state = effect?.flags?.[MOD]?.affliction;
+    if (!state) return false;
+    await effect.delete().catch(() => {});
+    await note(t("Affliction.CuredBy", { target: esc(token?.name ?? ""), name: esc(state.name), reason }), { actor: token?.actor ?? null });
+    return true;
+}
