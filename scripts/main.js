@@ -16,6 +16,7 @@ import * as Turns from "./turns.js";
 import * as FlatChecks from "./flat-checks.js";
 import * as Maneuvers from "./maneuvers.js";
 import * as Drinks from "./drinks.js";
+import * as SecretRolls from "./secret-rolls.js";
 
 function registerSettings() {
     const reg = (key, data) =>
@@ -41,6 +42,8 @@ function registerSettings() {
     reg("flatChecks", { type: Boolean, default: true });
     reg("maneuvers", { type: Boolean, default: true });
     reg("potions", { type: Boolean, default: true });
+    reg("secretRolls", { type: Boolean, default: true });
+    reg("secretLastDc", { type: Number, default: 20, config: false });
 }
 
 const on = () => !!setting("enabled");
@@ -62,8 +65,23 @@ Hooks.once("init", () => {
             applySelfEffect: SelfEffects.applySelfEffect,
             afflictions: { list: Afflictions.afflictionsOn, levelOf: Afflictions.levelOf, reduceStage: Afflictions.reduceStage, cure: Afflictions.cure },
             maneuvers: { resolve: Maneuvers.resolve },
+            requestSecretRoll: SecretRolls.requestSecretRoll,
+            openSecretRollDialog: SecretRolls.openRequestDialog,
         };
     }
+});
+
+// The GM's token tools: "Request a secret roll"
+Hooks.on("getSceneControlButtons", (controls) => {
+    try {
+        SecretRolls.onSceneControls(controls);
+    } catch (err) {
+        console.warn("Nuroch's General Automations | secret roll tool", err);
+    }
+});
+Hooks.on("renderChatMessageHTML", (message, html) => {
+    if (setting("enabled") === false) return;
+    SecretRolls.onRender(message, html);
 });
 
 Hooks.once("ready", () => {

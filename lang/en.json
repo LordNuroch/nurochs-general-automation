@@ -97,6 +97,14 @@
             "potions": {
                 "name": "Potions and elixirs",
                 "hint": "Using a potion or elixir gives its healing and the effects its text links to whoever drinks it: you, or the one creature you have targeted."
+            },
+            "showDcToPlayers": {
+                "name": "Show the save DC to players",
+                "hint": "Off: only the GM sees a save's DC, in the Saves list, its breakdown and the save prompt. On: players see it too."
+            },
+            "secretRolls": {
+                "name": "Request a secret roll (GM tool)",
+                "hint": "Adds a button to the GM's token tools. Pick a roll, a DC and who rolls: each player rolls without seeing the result, and the results go on one card only the GM sees."
             }
         },
         "Degree": {
@@ -202,7 +210,21 @@
         "Saves": {
             "Title": "Saves",
             "Waiting": "waiting…",
-            "ExtraNote": "This also asks for another save. Roll it with the button when the text says it applies."
+            "ExtraNote": "This also asks for another save. Roll it with the button when the text says it applies.",
+            "WaitingFor": "Waiting for {name}'s roll…",
+            "Secret": "Rolled in secret",
+            "SecretShort": "rolled in secret",
+            "Rerolled": "rerolled",
+            "Nat20": "natural 20",
+            "Nat1": "natural 1",
+            "Natural": "natural",
+            "Total": "Total",
+            "AgainstDc": "DC {dc}: {result} by {by}",
+            "FirstRoll": "First roll: {total} ({result})",
+            "AdjustedFrom": "Adjusted by the GM: {from} → {to}",
+            "HeroButton": "Reroll with a Hero Point ({left} left)",
+            "AdjustButton": "Adjust result",
+            "RollExtra": "Roll {save}"
         },
         "Hero": {
             "Button": "Hero Point",
@@ -300,6 +322,40 @@
             "HealedOnCard": "Healing applied to {name} automatically",
             "Healed": "regains {amount} HP",
             "Done": "{item}: <strong>{name}</strong> {what}."
+        },
+        "Secret": {
+            "Title": "Request a secret roll",
+            "Roll": "Roll",
+            "Lore": "Lore…",
+            "LoreName": "Which Lore",
+            "LorePlaceholder": "e.g. Underworld Lore",
+            "For": "For (optional)",
+            "NoAction": "Nothing in particular",
+            "Dc": "DC",
+            "Who": "Who rolls",
+            "YouRoll": "player not here: you roll",
+            "NoCharacters": "No player characters found. Add them to the party, or give a player ownership of a character.",
+            "Request": "Request roll",
+            "Cancel": "Cancel",
+            "NeedDc": "Give the roll a DC.",
+            "NeedActors": "Choose at least one character to roll.",
+            "NeedLore": "Name the Lore to roll.",
+            "SaveLabel": "{save} save",
+            "Speaker": "Secret roll",
+            "What": "{roll} check ({action})",
+            "PromptTitle": "Secret roll",
+            "PromptText": "The GM asked for this roll. It's secret: your result stays hidden.",
+            "RollButton": "Roll {roll}",
+            "NotNow": "Not now",
+            "CardTitle": "Secret roll: {what}",
+            "GmOnly": "GM only",
+            "Creature": "Creature",
+            "Result": "Result",
+            "WaitingFor": "Waiting for {player}…",
+            "Declined": "Not rolled.",
+            "RollFor": "Roll for {name}",
+            "Missing": "Can't roll this.",
+            "Foot": "Only you can see this card. Hover a total for its breakdown."
         }
     }
 }

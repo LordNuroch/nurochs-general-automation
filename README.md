@@ -52,8 +52,12 @@ whose text asks for a save.
   their player gets a prompt. If that player isn't logged in, or only the GM owns the character, the prompt goes to
   the GM instead (setting: "Player saves: ask the GM when the player isn't here").
 - **Where they go:** PF2e Toolbelt Target Helper's save section when the card has one; otherwise a **Saves** list at the
-  bottom of the card, one line per creature with its save, result and total, and "waiting…" for anyone who hasn't
-  rolled. Private NPC saves show "?" to players.
+  bottom of the card: a row per creature with its picture, name, a coloured result tag and its total, and "Waiting for
+  …'s roll" for anyone who hasn't rolled. Private NPC saves show "Rolled in secret" to players, with no number.
+- **Hover a total** to see how it was made: the d20, each modifier that applied (ones that didn't apply are left out),
+  the total, and, after a reroll or the GM's adjustment, the first roll or what it was before.
+- **The DC** shows only to the GM (in the list's header and each breakdown, and in the save prompt) unless **Show the
+  save DC to players** is on.
 - **A second save in the text** (a Will save on a critical failure, say) isn't rolled by itself, since it usually only
   applies sometimes. Each creature's line gets a button for it; the GM can roll it for NPCs and players for their own
   characters, and the result goes on the same line.
@@ -72,12 +76,33 @@ one card** to go back to a card per save. Saves rolled by hand from the card's o
 roll and still post their own card.
 
 
+## Request a secret roll (GM tool)
+
+For the checks the GM rolls in secret: Seek, Sense Motive, Recall Knowledge, Identify Magic and the like. The GM's token
+tools get a **Request a secret roll** button (an eye with a slash).
+
+1. Pick the **roll** (Perception, any skill, a Lore by name, or a save), what it's **for** (optional: Seek, Sense
+   Motive, Recall Knowledge, Identify Magic, Decipher Writing, Sense Direction, Hide, Sneak, Avoid Notice, Lie,
+   Impersonate, Treat Disease, Track; choosing one picks its usual roll), the **DC**, and **who rolls**. Selected tokens
+   are ticked; with none selected, everyone is.
+2. Each player gets a **Secret roll** prompt naming the roll ("Perception check (Seek)") with a **Roll Perception**
+   button. They roll it themselves, with their own modifiers, and see nothing: no number, no result, no card.
+3. The results go on **one card only the GM sees**: a table of creature, d20, total and result, with each total's
+   breakdown and how far it beat or missed the DC on hover. Anyone still rolling shows "Waiting for …". A character
+   whose player isn't here, or who closes the prompt, gets a **Roll for …** button so the GM can roll for them.
+
+The roll carries the `secret` roll option and `action:<slug>` for the action chosen, so feats and effects that change
+those rolls still apply. Spells and other cards don't use this tool: their saves work as described above. Macro:
+`game.modules.get("nurochs-general-automations").api.openSecretRollDialog()`, or `requestSecretRoll({ statistic,
+action, dc, actors })` with actor UUIDs. Setting: "Request a secret roll (GM tool)".
+
 ## Hero Points, rerolls and the GM's adjustments
 
 - **Hero Point button.** Check cards (attacks, saves, skill checks, Perception) get a **Hero Point** button for the
   roll's owner when they have a Hero Point and the roll hasn't been rerolled yet. It's the system's own reroll (keep the
-  new result), also in the card's right-click menu. Each line of a card's Saves list has the same button.
-- **Adjust (GM).** The GM gets an **Adjust** button on check cards and each line of the Saves list: change the total by
+  new result), also in the card's right-click menu. In a card's Saves list it's a labelled button on
+  each row: "Reroll with a Hero Point (2 left)".
+- **Adjust (GM).** The GM gets an **Adjust** button on check cards and an **Adjust result** button on each row of the Saves list: change the total by
   a number (a forgotten bonus, cover) and let the result follow from the DC, or pick the result outright. The card notes
   the adjustment.
 - **When a result changes**, whether by a Hero Point, That's My Number, a fortune effect or the GM, what the old result
@@ -243,6 +268,8 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Concealed and hidden flat checks | on |
 | Grapple, Trip, Shove and Disarm results | on |
 | Potions and elixirs | on |
+| Request a secret roll (GM tool) | on |
+| Show the save DC to players | off |
 
 The save, area, Hero Point and each-turn settings were Spell Automation's before; they start at their defaults here.
 

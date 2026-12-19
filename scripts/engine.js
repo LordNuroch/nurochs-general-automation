@@ -592,7 +592,7 @@ async function rollSaveQuietly({ token, statistic, dc, item, origin, secret, ski
         dosAdjustments: ctx.dosAdjustments ?? {},
         modifiers: (captured?.flags?.modifiers ?? [])
             .filter((m) => m.enabled)
-            .map((m) => ({ excluded: false, label: m.label, modifier: m.modifier, slug: m.slug ?? "unknown" })),
+            .map((m) => ({ excluded: false, label: m.label, modifier: m.modifier, slug: m.slug ?? "unknown", type: m.type ?? null })),
         notes: ctx.notes ?? [],
         private: !!secret,
         roll: JSON.stringify(r.toJSON()),
@@ -831,13 +831,8 @@ async function handleSavePrompt(data) {
     item ??= spellOf(message) ?? message.item ?? null;
     origin ??= message.actor ?? null;
     const saveLabel = game.i18n.localize(CONFIG.PF2E?.saves?.[data.statistic] ?? data.statistic);
-    const showDC = (() => {
-        try {
-            return !!game.pf2e?.settings?.metagame?.dcs;
-        } catch {
-            return false;
-        }
-    })();
+    // Players see the DC only with "Show the save DC to players" on
+    const showDC = game.user.isGM || setting("showDcToPlayers") === true;
     const content = t("Prompt.Content", {
         origin: esc(origin?.name ?? message.actor?.name ?? "?"),
         item: esc(item?.name ?? message.item?.name ?? ""),
@@ -1565,7 +1560,8 @@ async function rerollStoredSave(message, tokenUuid, extra = null) {
     const again = await rollSaveQuietly({ token, statistic, dc, item: request?.item ?? message.item ?? null, origin: message.actor ?? null, secret: !!data.private, skipDialog: true });
     if (!again) return false;
     await spendHeroPoint(token.actor);
-    await writeTargetHelperSave(message, null, token.id, { ...again, dc, token: token.uuid, rerolled: "hero-points", previous: data.success }, extra, { replace: true });
+    const first = { value: data.value, die: data.die, success: data.success };
+    await writeTargetHelperSave(message, null, token.id, { ...again, dc, token: token.uuid, rerolled: "hero-points", previous: data.success, first }, extra, { replace: true });
     return true;
 }
 
@@ -1579,11 +1575,44 @@ async function adjustStoredSave(message, tokenUuid, extra = null) {
     const choice = await askAdjustment({ title: t("Adjust.Title", { name: token.name }), outcome: data.success, total: data.value, dc: data.dc });
     if (!choice) return false;
     const result = adjustedResult({ outcome: data.success, total: data.value, dc: data.dc, die: data.die }, choice);
-    await writeTargetHelperSave(message, null, token.id, { ...data, value: result.total, success: result.outcome, adjusted: true }, extra, { replace: true });
+    const adjustedFrom = data.adjustedFrom ?? { value: data.value, success: data.success };
+    await writeTargetHelperSave(message, null, token.id, { ...data, value: result.total, success: result.outcome, adjusted: true, adjustedFrom }, extra, { replace: true });
     return true;
 }
 
-/** GM, once: Reyzor's PF2e Target Helper applying damage as well would apply every hit twice */
+/**
+ * The breakdown of a roll, for a hover: the d20, each modifier that applied, the total, and what changed it
+ * (a Hero Point reroll, the GM's adjustment). The DC only when it's shown.
+ */
+function breakdownHtml(d, { title = "", showDc = false } = {}) {
+    const sign = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
+    const line = (a, b) => `<div class="nga-tip-line"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
+    const out = [`<div class="nga-tip">`, title ? `<div class="nga-tip-title">${esc(title)}</div>` : ""];
+    if (d.die !== null && d.die !== undefined && Number.isFinite(Number(d.die))) out.push(line("d20", `${d.die}${d.die === 20 || d.die === 1 ? ` (${t("Saves.Natural")})` : ""}`));
+    for (const m of d.modifiers ?? []) {
+        if (m?.enabled === false || m?.ignored || m?.excluded) continue;
+        const value = Number(m.modifier ?? m.value);
+        if (!Number.isFinite(value)) continue;
+        const kind = m.type && m.type !== "untyped" && !["ability", "proficiency"].includes(m.type) ? ` (${m.type})` : "";
+        out.push(line(`${m.label ?? m.slug ?? ""}${kind}`, sign(value)));
+    }
+    const total = Number(d.adjustedFrom?.value ?? d.value);
+    out.push(`<div class="nga-tip-line nga-tip-total"><span>${esc(t("Saves.Total"))}</span><span>${Number.isFinite(total) ? total : "?"}</span></div>`);
+    const dc = Number(d.dc);
+    if (showDc && Number.isFinite(dc) && d.dc !== null && d.dc !== undefined) {
+        const by = Math.abs(total - dc);
+        const outcome = d.adjustedFrom?.success ?? d.success;
+        out.push(`<div class="nga-tip-extra">${esc(t("Saves.AgainstDc", { dc, result: degreeLabel(outcome), by }))}</div>`);
+    }
+    if (d.first) out.push(`<div class="nga-tip-extra">${esc(t("Saves.FirstRoll", { total: d.first.value, result: degreeLabel(d.first.success) }))}</div>`);
+    if (d.adjusted && d.adjustedFrom) {
+        const moved = Number(d.value) !== Number(d.adjustedFrom.value) ? ` (${t("Saves.Total").toLowerCase()} ${d.value})` : "";
+        out.push(`<div class="nga-tip-extra">${esc(t("Saves.AdjustedFrom", { from: degreeLabel(d.adjustedFrom.success), to: degreeLabel(d.success) }) + moved)}</div>`);
+    }
+    out.push(`</div>`);
+    return out.join("");
+}
+
 /** The card's own Saves list: a line per creature, its result, and buttons for any other save the card asks for */
 function renderStoredSaves(message, html) {
     const root = html instanceof HTMLElement ? html : html?.[0];
@@ -1601,49 +1630,81 @@ function renderStoredSaves(message, html) {
     const scene = game.scenes?.get?.(message.speaker?.scene) ?? canvas?.scene;
     const tokenOf = (id, data) => fromUuidQuiet(data?.token) ?? targets.find((t) => t.id === id) ?? scene?.tokens?.get?.(id) ?? null;
     const statLabel = (stat) => game.i18n.localize(CONFIG.PF2E?.saves?.[stat] ?? stat ?? "");
-    const resultHtml = (d) => {
-        const hidden = d.private && !game.user.isGM;
-        const roll = hidden ? "" : ` <span class="psaa-save-roll">${Number(d.value) || ""}${d.die === 20 ? " ★" : d.die === 1 ? " ✗" : ""}</span>`;
-        const lucky = d.lucky ? ` <i class="fa-solid fa-clover" title="${esc(t("Lucky.Action"))}"></i>` : "";
-        const tags = d.rerolled ? ` <i class="fa-solid fa-circle-h" data-tooltip="${esc(t("Hero.Rerolled"))}"></i>` : d.adjusted ? ` <i class="fa-solid fa-scale-balanced" data-tooltip="${esc(t("Adjust.Adjusted"))}"></i>` : "";
-        return `<span class="psaa-save-result ${hidden ? "" : `psaa-degree-${d.success}`}">${esc(hidden ? "?" : degreeLabel(d.success))}${roll}${lucky}${tags}</span>`;
+    const showDc = game.user.isGM || setting("showDcToPlayers") === true;
+    const secretFor = (d) => d.private && !game.user.isGM;
+    // A result: its degree as a tag and its total, with the roll's breakdown on hover
+    const resultHtml = (d, stat) => {
+        const title = `${statLabel(stat ?? d.statistic)}${d.rerolled ? ` (${t("Saves.Rerolled")})` : d.private ? ` (${t("Saves.SecretShort")})` : ""}`;
+        const tip = breakdownHtml(d, { title, showDc });
+        return `<span class="nga-chip nga-chip-${esc(d.success)}">${esc(degreeLabel(d.success))}</span><span class="nga-total" tabindex="0" data-tooltip-html="${esc(tip)}" data-tooltip-direction="LEFT">${Number(d.value) || 0}</span>`;
     };
-    // Hero Point (the creature's owner, once) and Adjust (GM) for one result
-    const tools = (token, d, extra = "") => {
-        if (!token || !d?.success || !setting("rollTools")) return "";
+    const noteOf = (d) => {
+        const parts = [];
+        if (d.rerolled) parts.push(t("Hero.Rerolled"));
+        if (d.adjusted) parts.push(d.adjustedFrom ? t("Saves.AdjustedFrom", { from: degreeLabel(d.adjustedFrom.success), to: degreeLabel(d.success) }) : t("Adjust.Adjusted"));
+        if (d.lucky) parts.push(t("Lucky.Action"));
+        if (d.die === 20) parts.push(t("Saves.Nat20"));
+        else if (d.die === 1) parts.push(t("Saves.Nat1"));
+        return parts;
+    };
+    // Hero Point (the creature's owner, once) and Adjust (GM) for one result, as labelled buttons
+    const tools = (token, d, extra = "", stat = null) => {
+        if (!token || !d?.success || !setting("rollTools")) return [];
         const out = [];
-        if (!d.rerolled && token.actor?.isOwner && heroPointsOf(token.actor).value > 0) {
-            out.push(`<a class="psaa-save-tool" data-psaa-reroll data-token="${esc(token.uuid)}" data-extra="${esc(extra)}" data-tooltip="${esc(t("Hero.Tooltip"))}"><i class="fa-solid fa-circle-h"></i></a>`);
+        const what = extra ? ` (${statLabel(stat)})` : "";
+        if (!d.rerolled && !secretFor(d) && token.actor?.isOwner && heroPointsOf(token.actor).value > 0) {
+            out.push(`<button type="button" class="nga-save-button" data-psaa-reroll data-token="${esc(token.uuid)}" data-extra="${esc(extra)}">${esc(t("Saves.HeroButton", { left: heroPointsOf(token.actor).value }))}${esc(what)}</button>`);
         }
-        if (game.user.isGM) out.push(`<a class="psaa-save-tool" data-psaa-adjust data-token="${esc(token.uuid)}" data-extra="${esc(extra)}" data-tooltip="${esc(t("Adjust.Tooltip"))}"><i class="fa-solid fa-scale-balanced"></i></a>`);
-        return out.join("");
+        if (game.user.isGM) out.push(`<button type="button" class="nga-save-button" data-psaa-adjust data-token="${esc(token.uuid)}" data-extra="${esc(extra)}">${esc(t("Saves.AdjustButton"))}${esc(what)}</button>`);
+        return out;
+    };
+    const avatar = (token) => {
+        const src = token?.texture?.src ?? token?.actor?.img ?? "";
+        const letter = esc(String(token?.name ?? "?").trim().charAt(0).toUpperCase());
+        return src ? `<img class="nga-save-avatar" src="${esc(src)}" alt="">` : `<span class="nga-save-avatar" aria-hidden="true">${letter}</span>`;
     };
     const ids = [...new Set([...Object.keys(saves), ...targets.map((t) => t.id)])];
     const rows = [];
+    let headerDc = null;
     for (const id of ids) {
         const d = saves[id] ?? {};
         const token = tokenOf(id, d);
         if (!token && !d.success) continue;
         const canRoll = game.user.isGM || !!token?.actor?.isOwner;
-        const cells = [];
+        const results = [];
+        const buttons = [];
+        const notes = [];
         if (showPrimary) {
-            cells.push(d.success
-                ? `<span class="psaa-save-stat">${esc(statLabel(d.statistic))}</span>${resultHtml(d)}${tools(token, d)}`
-                : `<span class="psaa-save-stat">${esc(statLabel(primary?.statistic))}</span><span class="psaa-save-result psaa-save-wait">${esc(t("Saves.Waiting"))}</span>`);
+            if (d.success && secretFor(d)) results.push(`<span class="nga-save-quiet">${esc(t("Saves.Secret"))}</span>`);
+            else if (d.success) {
+                results.push(resultHtml(d));
+                buttons.push(...tools(token, d));
+                notes.push(...noteOf(d));
+                headerDc ??= d.dc ?? null;
+            } else results.push(`<span class="nga-save-quiet nga-save-wait">${esc(t("Saves.WaitingFor", { name: token?.name ?? "?" }))}</span>`);
         }
         for (const r of extras) {
             const e = d.extra?.[r.statistic];
-            if (e?.success) cells.push(`<span class="psaa-save-stat">${esc(statLabel(r.statistic))}</span>${resultHtml(e)}${tools(token, e, r.statistic)}`);
-            else if (canRoll && token) cells.push(`<button type="button" class="psaa-save-extra" data-token="${esc(token.uuid)}" data-statistic="${esc(r.statistic)}" data-dc="${r.dc}"><i class="fa-solid fa-dice-d20"></i> ${esc(statLabel(r.statistic))}</button>`);
-            else cells.push(`<span class="psaa-save-stat">${esc(statLabel(r.statistic))}</span><span class="psaa-save-result psaa-save-wait">—</span>`);
+            if (e?.success && secretFor(e)) results.push(`<span class="nga-save-stat">${esc(statLabel(r.statistic))}</span><span class="nga-save-quiet">${esc(t("Saves.Secret"))}</span>`);
+            else if (e?.success) {
+                results.push(`<span class="nga-save-stat">${esc(statLabel(r.statistic))}</span>${resultHtml(e, r.statistic)}`);
+                buttons.push(...tools(token, e, r.statistic, r.statistic));
+            } else if (canRoll && token) buttons.push(`<button type="button" class="nga-save-button psaa-save-extra" data-token="${esc(token.uuid)}" data-statistic="${esc(r.statistic)}" data-dc="${r.dc}">${esc(t("Saves.RollExtra", { save: statLabel(r.statistic) }))}</button>`);
         }
-        rows.push(`<li class="psaa-save"><span class="psaa-save-name">${esc(token?.name ?? "?")}</span><span class="psaa-save-cells">${cells.join("")}</span></li>`);
+        rows.push(`<li class="nga-save-row">
+<div class="nga-save-line">${avatar(token)}<strong class="nga-save-name">${esc(token?.name ?? "?")}</strong><span class="nga-save-results">${results.join("")}</span></div>
+${notes.length ? `<div class="nga-save-note">${esc(notes.join(" · "))}</div>` : ""}
+${buttons.length ? `<div class="nga-save-buttons">${buttons.join("")}</div>` : ""}
+</li>`);
     }
     if (!rows.length) return;
     const section = document.createElement("section");
-    section.className = "psaa-saves";
-    const note = extras.length ? `<p class="psaa-saves-note">${esc(t("Saves.ExtraNote"))}</p>` : "";
-    section.innerHTML = `<header>${esc(t("Saves.Title"))}</header><ul>${rows.join("")}</ul>${note}`;
+    section.className = "psaa-saves nga-saves";
+    const note = extras.length ? `<p class="nga-saves-extra-note">${esc(t("Saves.ExtraNote"))}</p>` : "";
+    const stat = primary?.statistic ?? Object.values(saves).find((d) => d?.statistic)?.statistic ?? null;
+    const dc = primary?.dc ?? headerDc;
+    const sub = [stat ? statLabel(stat) : null, showDc && Number.isFinite(Number(dc)) && dc !== null ? `DC ${dc}` : null].filter(Boolean).join(" · ");
+    section.innerHTML = `<header class="nga-saves-head"><h3>${esc(t("Saves.Title"))}</h3><span>${esc(sub)}</span></header><ul class="nga-saves-list">${rows.join("")}</ul>${note}`;
     for (const link of section.querySelectorAll("[data-psaa-reroll], [data-psaa-adjust]")) {
         link.addEventListener("click", (event) => {
             event.preventDefault();
@@ -1811,12 +1872,14 @@ function registerSettings() {
     reg("reduceConditions", { type: Boolean, default: true });
     reg("applyPersistentEachTurn", { type: Boolean, default: true });
     reg("persistentRecovery", { type: Boolean, default: true });
+    reg("showDcToPlayers", { type: Boolean, default: false });
 }
 
 const api = {
     storedSaves, saveRequestsOf, rollExtraSave, isUseMessage, adjustCheckMessage, adjustedResult, rerollStoredSave,
     adjustStoredSave, rthOutcome, rollSaveQuietly, writeTargetHelperSave, targetsFor, quietSaveFilters,
     placeAreaShape: (spec, originDoc, name) => placeAreaInteractively(spec, originDoc, name), tokensInShape, shapeContains,
+    breakdownHtml, degreeLabel,
 };
 globalThis.NurochEngine = api;
 
