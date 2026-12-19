@@ -1633,10 +1633,11 @@ function renderStoredSaves(message, html) {
     const showDc = game.user.isGM || setting("showDcToPlayers") === true;
     const secretFor = (d) => d.private && !game.user.isGM;
     // A result: its degree as a tag and its total, with the roll's breakdown on hover
-    const resultHtml = (d, stat) => {
+    const chipHtml = (d) => `<span class="nga-chip nga-chip-${esc(d.success)}">${esc(degreeLabel(d.success))}</span>`;
+    const totalHtml = (d, stat) => {
         const title = `${statLabel(stat ?? d.statistic)}${d.rerolled ? ` (${t("Saves.Rerolled")})` : d.private ? ` (${t("Saves.SecretShort")})` : ""}`;
         const tip = breakdownHtml(d, { title, showDc });
-        return `<span class="nga-chip nga-chip-${esc(d.success)}">${esc(degreeLabel(d.success))}</span><span class="nga-total" tabindex="0" data-tooltip-html="${esc(tip)}" data-tooltip-direction="LEFT">${Number(d.value) || 0}</span>`;
+        return `<span class="nga-total" tabindex="0" data-tooltip-html="${esc(tip)}" data-tooltip-direction="LEFT">${Number(d.value) || 0}</span>`;
     };
     const noteOf = (d) => {
         const parts = [];
@@ -1671,28 +1672,35 @@ function renderStoredSaves(message, html) {
         const token = tokenOf(id, d);
         if (!token && !d.success) continue;
         const canRoll = game.user.isGM || !!token?.actor?.isOwner;
-        const results = [];
+        // The row: picture, name with its result tag under it, the total on the right
+        let tag = "";
+        let total = "";
+        const subs = [];
         const buttons = [];
         const notes = [];
         if (showPrimary) {
-            if (d.success && secretFor(d)) results.push(`<span class="nga-save-quiet">${esc(t("Saves.Secret"))}</span>`);
+            if (d.success && secretFor(d)) tag = `<span class="nga-save-quiet">${esc(t("Saves.Secret"))}</span>`;
             else if (d.success) {
-                results.push(resultHtml(d));
+                tag = chipHtml(d);
+                total = totalHtml(d);
                 buttons.push(...tools(token, d));
                 notes.push(...noteOf(d));
                 headerDc ??= d.dc ?? null;
-            } else results.push(`<span class="nga-save-quiet nga-save-wait">${esc(t("Saves.WaitingFor", { name: token?.name ?? "?" }))}</span>`);
+            } else tag = `<span class="nga-save-quiet nga-save-wait">${esc(t("Saves.WaitingFor", { name: token?.name ?? "?" }))}</span>`;
         }
+        // A second save the card asks for: a line of its own under the row
         for (const r of extras) {
             const e = d.extra?.[r.statistic];
-            if (e?.success && secretFor(e)) results.push(`<span class="nga-save-stat">${esc(statLabel(r.statistic))}</span><span class="nga-save-quiet">${esc(t("Saves.Secret"))}</span>`);
+            const stat = `<span class="nga-save-stat">${esc(statLabel(r.statistic))}</span>`;
+            if (e?.success && secretFor(e)) subs.push(`${stat}<span class="nga-save-quiet">${esc(t("Saves.Secret"))}</span>`);
             else if (e?.success) {
-                results.push(`<span class="nga-save-stat">${esc(statLabel(r.statistic))}</span>${resultHtml(e, r.statistic)}`);
+                subs.push(`${stat}${chipHtml(e)}${totalHtml(e, r.statistic)}`);
                 buttons.push(...tools(token, e, r.statistic, r.statistic));
             } else if (canRoll && token) buttons.push(`<button type="button" class="nga-save-button psaa-save-extra" data-token="${esc(token.uuid)}" data-statistic="${esc(r.statistic)}" data-dc="${r.dc}">${esc(t("Saves.RollExtra", { save: statLabel(r.statistic) }))}</button>`);
         }
         rows.push(`<li class="nga-save-row">
-<div class="nga-save-line">${avatar(token)}<strong class="nga-save-name">${esc(token?.name ?? "?")}</strong><span class="nga-save-results">${results.join("")}</span></div>
+<div class="nga-save-line">${avatar(token)}<div class="nga-save-who"><strong class="nga-save-name">${esc(token?.name ?? "?")}</strong>${tag ? `<div class="nga-save-tag">${tag}</div>` : ""}</div>${total ? `<div class="nga-save-total">${total}</div>` : ""}</div>
+${subs.map((x) => `<div class="nga-save-sub">${x}</div>`).join("")}
 ${notes.length ? `<div class="nga-save-note">${esc(notes.join(" · "))}</div>` : ""}
 ${buttons.length ? `<div class="nga-save-buttons">${buttons.join("")}</div>` : ""}
 </li>`);

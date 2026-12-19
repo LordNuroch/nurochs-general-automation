@@ -232,15 +232,23 @@
 .nga-saves-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5em; margin-bottom: 0.35em; }
 .nga-saves-head h3 { margin: 0; border: none; font-size: 0.85em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .nga-saves-head span { font-size: 0.85em; opacity: 0.8; }
-.nga-saves-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--color-border-light-tertiary, #cfc4ad); border-radius: 4px; background: rgba(255, 255, 255, 0.35); }
-.nga-save-row { padding: 0.45em 0.5em; display: flex; flex-direction: column; gap: 0.35em; }
-.nga-save-row + .nga-save-row { border-top: 1px solid var(--color-border-light-tertiary, #ddd3bf); }
-.nga-save-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em 0.5em; min-width: 0; }
-.nga-save-avatar { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; border: none; object-fit: cover; background: #5c5547; color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
-.nga-save-name { flex: 1 1 7em; min-width: 0; white-space: normal; overflow-wrap: break-word; line-height: 1.2; font-size: 1em; }
-.nga-save-results { flex: 0 0 auto; margin-left: auto; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 0.35em 0.5em; }
+.nga-saves-list { list-style: none; margin: 0; padding: 0; border: 1px solid #c9b994; border-radius: 4px; overflow: hidden; }
+/* Rows alternate between two tans, so each creature's roll stands apart */
+.nga-saves-list > .nga-save-row { background: #ece2cc; }
+.nga-saves-list > .nga-save-row:nth-child(even) { background: #ddcead; }
+.nga-save-row { padding: 0.45em 0.5em; display: flex; flex-direction: column; gap: 0.3em; }
+.nga-save-row + .nga-save-row { border-top: 1px solid #c9b994; }
+.nga-save-line { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 0 0.5em; }
+.nga-save-avatar { width: 28px; height: 28px; border-radius: 50%; border: none; object-fit: cover; background: #5c5547; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.nga-save-who { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.2em; }
+.nga-save-name { white-space: normal; overflow-wrap: break-word; max-width: 100%; line-height: 1.2; font-size: 1em; }
+.nga-save-tag { display: flex; }
+.nga-save-total { align-self: center; }
+.nga-save-total .nga-total { font-size: 1.45em; }
+.nga-save-sub { display: flex; align-items: center; gap: 0.5em; padding-left: calc(28px + 0.5em); }
+.nga-save-sub .nga-total { margin-left: auto; }
 .nga-save-stat { font-size: 0.85em; opacity: 0.75; }
-.nga-chip { font-size: 0.8em; font-weight: 700; padding: 0.1em 0.6em; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; }
+.nga-chip { font-size: 0.78em; font-weight: 700; padding: 0.05em 0.6em; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; line-height: 1.4; }
 .nga-chip-criticalSuccess { background: #1f7a33; color: #fff; }
 .nga-chip-success { background: #dcefdf; color: #1c5e2b; border-color: #8fc29a; }
 .nga-chip-failure { background: #f6e0d8; color: #8a2c12; border-color: #d99a85; }
@@ -248,9 +256,9 @@
 .nga-total { font-size: 1.25em; font-weight: 700; min-width: 1.6em; text-align: right; border-bottom: 2px dotted currentColor; line-height: 1.1; cursor: help; }
 .nga-save-quiet { font-size: 0.85em; opacity: 0.75; }
 .nga-save-wait { font-style: italic; }
-.nga-save-note { font-size: 0.8em; opacity: 0.75; padding-left: calc(24px + 0.5em); }
-.nga-save-buttons { display: flex; flex-wrap: wrap; gap: 0.35em; padding-left: calc(24px + 0.5em); }
-.nga-save-button { flex: 0 0 auto; width: auto; margin: 0; padding: 0.15em 0.55em; min-height: 0; height: auto; line-height: 1.3; font-size: 0.78em; }
+.nga-save-note { font-size: 0.8em; opacity: 0.75; }
+.nga-save-buttons { display: flex; flex-wrap: wrap; gap: 0.3em; }
+.nga-saves .nga-save-buttons > .nga-save-button, .nga-secret-card .nga-save-button { flex: 0 0 auto; width: auto; margin: 0; padding: 0.15em 0.55em; min-height: 0; height: auto; line-height: 1.3; font-size: 0.78em; }
 .nga-saves-extra-note { margin: 0.3em 0 0; font-size: 0.8em; opacity: 0.7; }
 
 /* Breakdown on hover (Foundry's tooltip) */
