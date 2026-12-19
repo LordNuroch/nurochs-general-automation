@@ -222,7 +222,7 @@
             "AgainstDc": "DC {dc}: {result} by {by}",
             "FirstRoll": "First roll: {total} ({result})",
             "AdjustedFrom": "Adjusted by the GM: {from} → {to}",
-            "HeroButton": "Reroll with a Hero Point ({left} left)",
+            "HeroButton": "Reroll with a Hero Point",
             "AdjustButton": "Adjust result",
             "RollExtra": "Roll {save}"
         },

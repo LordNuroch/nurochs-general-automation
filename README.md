@@ -101,7 +101,7 @@ action, dc, actors })` with actor UUIDs. Setting: "Request a secret roll (GM too
 - **Hero Point button.** Check cards (attacks, saves, skill checks, Perception) get a **Hero Point** button for the
   roll's owner when they have a Hero Point and the roll hasn't been rerolled yet. It's the system's own reroll (keep the
   new result), also in the card's right-click menu. In a card's Saves list it's a labelled button on
-  each row: "Reroll with a Hero Point (2 left)".
+  each row: "Reroll with a Hero Point".
 - **Adjust (GM).** The GM gets an **Adjust** button on check cards and an **Adjust result** button on each row of the Saves list: change the total by
   a number (a forgotten bonus, cover) and let the result follow from the DC, or pick the result outright. The card notes
   the adjustment.

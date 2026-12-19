@@ -1653,7 +1653,7 @@ function renderStoredSaves(message, html) {
         const out = [];
         const what = extra ? ` (${statLabel(stat)})` : "";
         if (!d.rerolled && !secretFor(d) && token.actor?.isOwner && heroPointsOf(token.actor).value > 0) {
-            out.push(`<button type="button" class="nga-save-button" data-psaa-reroll data-token="${esc(token.uuid)}" data-extra="${esc(extra)}">${esc(t("Saves.HeroButton", { left: heroPointsOf(token.actor).value }))}${esc(what)}</button>`);
+            out.push(`<button type="button" class="nga-save-button" data-psaa-reroll data-token="${esc(token.uuid)}" data-extra="${esc(extra)}">${esc(t("Saves.HeroButton"))}${esc(what)}</button>`);
         }
         if (game.user.isGM) out.push(`<button type="button" class="nga-save-button" data-psaa-adjust data-token="${esc(token.uuid)}" data-extra="${esc(extra)}">${esc(t("Saves.AdjustButton"))}${esc(what)}</button>`);
         return out;
