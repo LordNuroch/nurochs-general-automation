@@ -318,10 +318,20 @@ const npcRolled = new Set();
  * no save. Heal's vitality harms undead (and void healing); Harm's void harms the living.
  */
 function exemptFromSave(item, actor) {
+    try {
+        return exemptFromSaveUnsafe(item, actor);
+    } catch {
+        return false; // when in doubt, the save is asked for
+    }
+}
+
+function exemptFromSaveUnsafe(item, actor) {
     const parts = Object.values(item?.system?.damage ?? {});
-    const healing = parts.filter((p) => (p?.kinds ?? []).includes("healing"));
+    // kinds is a Set on a prepared spell (an array in its source)
+    const kindsOf = (p) => new Set(p?.kinds ?? []);
+    const healing = parts.filter((p) => kindsOf(p).has("healing"));
     if (!healing.length || !actor) return false;
-    if (!parts.some((p) => (p?.kinds ?? []).includes("damage"))) return true;
+    if (!parts.some((p) => kindsOf(p).has("damage"))) return true;
     const mode = actor.modeOfBeing ?? (actor.traits?.has?.("undead") ? "undead" : actor.traits?.has?.("construct") ? "construct" : "living");
     const voidHealing = mode === "undead" || !!(actor.system?.attributes?.hp?.negativeHealing ?? actor.attributes?.hp?.negativeHealing);
     const types = healing.map((p) => p.type);
