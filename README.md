@@ -94,8 +94,20 @@ What PF2e Target Helper did, built in. With these on, you don't need Target Help
   unless the target is a player character, everyone, or off.
   A critical hit rolls critical damage. A failed concealed or hidden flat check doesn't roll.
 - **Set targets:** damage cards and cards that ask for saves get a **Set targets** button for the GM and the card's
-  author. It uses the creatures you have targeted now: new targets get their saves (NPCs rolled, players prompted), and
-  creatures no longer targeted come off the Saves list.
+  author. Click it to add the creatures you have targeted now; Shift+click to replace the list with them.
+  Shift+double-click a row (on the damage rows or the Saves list) to take that creature off. New targets get their
+  saves (NPCs rolled, players prompted), and creatures taken off lose theirs.
+- **On each row:** hover it to highlight the token, click the signal icon to ping it. Shift-click a damage button to
+  add or take off a number first (the system's own Shift-click). A shield button asks for Shield Block with the raised
+  shield (the system always blocks with the raised one). The GM gets an undo button on applied rows, and undoing from
+  the system's "damage taken" card clears the row too.
+- **Apply all:** applies every row as suggested; rows waiting for a save are left.
+- **Splash damage:** bombs and other splash weapons get a second set of rows for the creatures within 5 feet of the
+  target, with the splash damage (or the target alone with a bomber's "splash only the target"). Auto-apply covers
+  them by the same setting.
+- **Players don't see** names the system hides from them (they show "Unknown creature") or results the metagame
+  setting hides. Healing rolls suggest Heal, and a save that isn't basic (Divine Wrath, say) suggests what its own result
+  line says ("half damage", "unaffected", "full damage").
 - **Secret actions with saves:** when the GM uses an action privately or blind from a token the players can see, and it
   asks for saves, a public card says "Someone used an action" (with its traits) and carries the Saves list, so players
   see their results and can use Hero Points. The secret card and the public one stay in step.
@@ -104,6 +116,17 @@ What PF2e Target Helper did, built in. With these on, you don't need Target Help
   and whether it's basic. It's then asked for whenever the item is used, like a written save.
 - **Roll player characters' saves automatically:** off by default (players roll their own). On, their saves are rolled
   for them like NPCs' (not privately).
+
+### GM tools on the Saves list (1.8.0)
+
+- **Roll a waiting save:** each row still waiting has a **Roll** button for the GM, players' rows too (the GM rolls it
+  for them). **Roll all** and **Roll NPCs** in the list's header roll every waiting save, or the NPCs'.
+- **Hold G** (rebind it in Configure Controls) while you post a card that asks for saves: players aren't prompted, and
+  you roll theirs from the card.
+- **Mythic Points:** with the system's mythic rules on, a creature that has Mythic Points rerolls with one instead of a
+  Hero Point (the button says which), on the Saves list and on check cards.
+- **Players' saves also post a card** (setting, off): with all saves on one card, a player's save also posts a small card
+  with the roll, while NPCs' saves stay on the list only.
 
 ## Request a secret roll (GM tool)
 
@@ -462,6 +485,7 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Set targets button | on |
 | Saving throw button on feat and ability sheets (GM) | on |
 | Roll player characters' saves automatically | off |
+| Players' saves also post a card | off |
 
 The save, area, Hero Point and each-turn settings were Spell Automation's before; they start at their defaults here.
 
@@ -477,3 +501,7 @@ The save, area, Hero Point and each-turn settings were Spell Automation's before
 1. Put the contents of this folder at the top of the repository, with module.json at the root, not inside a subfolder. If GitHub's web upload skips the `.github` folder, create `.github/workflows/release.yml` with **Add file → Create new file** and paste the file's contents.
 2. Publish a release whose tag is the version, for example `v1.0.0`. The workflow fills in module.json's version, url, manifest and download, and attaches `module.json` and `module.zip` to the release.
 3. In Foundry (or the Forge's Bazaar → Install From Manifest), install with this manifest URL: `https://github.com/<you>/<repository>/releases/latest/download/module.json`
+
+## Interface
+
+Everything this module shows follows [UI-GUIDELINES.md](UI-GUIDELINES.md), shared by all four of Nuroch's modules: readable text sizes, one look for lists of creatures, result tags, one button size, and players seeing only what their characters would know.

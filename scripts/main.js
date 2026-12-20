@@ -93,6 +93,25 @@ function registerSettings() {
     reg("retargetButton", { type: Boolean, default: true });
     reg("itemSaveButton", { type: Boolean, default: true });
     reg("autoRollPlayerSaves", { type: Boolean, default: false });
+    reg("playerSaveCards", { type: Boolean, default: false });
+    try {
+        game.keybindings.register(MOD, "noSavePrompts", {
+            name: `${MOD}.Keys.noSavePrompts.name`,
+            hint: `${MOD}.Keys.noSavePrompts.hint`,
+            editable: [{ key: "KeyG" }],
+            onDown: () => {
+                globalThis.NurochNoSavePrompts = true;
+                return false;
+            },
+            onUp: () => {
+                globalThis.NurochNoSavePrompts = false;
+                return false;
+            },
+            restricted: true,
+        });
+    } catch (err) {
+        warn("Keybinding", err);
+    }
     reg("openNpcSheets", { type: Boolean, default: false });
     reg("partyVisionToggle", { type: Boolean, default: false });
     reg("fastHealingTime", { type: Boolean, default: false });

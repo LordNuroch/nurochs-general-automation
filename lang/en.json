@@ -321,6 +321,10 @@
             "autoRollPlayerSaves": {
                 "name": "Roll player characters' saves automatically",
                 "hint": "Off: players roll their own saves when asked. On: their saves are rolled for them like NPCs' (not privately)."
+            },
+            "playerSaveCards": {
+                "name": "Players' saves also post a card",
+                "hint": "With all saves on one card, a player's save (rolled by them or by the GM) also posts a small card with the roll. NPCs' saves stay on the list only."
             }
         },
         "Degree": {
@@ -418,9 +422,9 @@
             "Remove": "Remove area"
         },
         "Keys": {
-            "removeArea": {
-                "name": "Remove my last area",
-                "hint": "Deletes the last spell or action area you placed."
+            "noSavePrompts": {
+                "name": "Hold: don't send save prompts to players",
+                "hint": "Hold while you post a card that asks for saves: players aren't prompted, and you roll theirs from the card."
             }
         },
         "Saves": {
@@ -440,13 +444,23 @@
             "AdjustedFrom": "Adjusted by the GM: {from} → {to}",
             "HeroButton": "Reroll with a Hero Point",
             "AdjustButton": "Adjust result",
-            "RollExtra": "Roll {save}"
+            "RollExtra": "Roll {save}",
+            "GmRoll": "Roll",
+            "GmRollHint": "GM: roll this save now (for a player too)",
+            "RollAll": "Roll all",
+            "RollNpcs": "Roll NPCs",
+            "Ping": "Ping (Shift+double-click the row to take it off)",
+            "MythicButton": "Reroll with a Mythic Point",
+            "CardFlavor": "{save} save"
         },
         "Hero": {
             "Button": "Hero Point",
             "Tooltip": "Reroll with a Hero Point (keep the new result)",
             "None": "{name} has no Hero Points.",
-            "Rerolled": "Rerolled with a Hero Point"
+            "Rerolled": "Rerolled with a Hero Point",
+            "MythicButton": "Mythic Point",
+            "MythicTooltip": "Reroll with a Mythic Point (keep the new result)",
+            "MythicRerolled": "Rerolled with a Mythic Point"
         },
         "Adjust": {
             "Button": "Adjust",
@@ -728,9 +742,9 @@
             "Title": "Damage",
             "Waiting": "waiting for the save",
             "Applied": "applied {n}",
-            "Total": "Total damage dealt: {n} (rolled {each})",
+            "Total": "Total dealt: {n}",
             "Retarget": "Set targets",
-            "RetargetHint": "Use the targets you have selected now",
+            "RetargetHint": "Click: add the creatures you target now. Shift+click: replace the list with them. Shift+double-click a row to take it off.",
             "NoTargets": "Target the creatures first.",
             "RollDamageTitle": "Roll damage",
             "RollDamage": "Your Strike with {item} hit. Roll damage now?",
@@ -740,11 +754,26 @@
             "heal": "Heal instead",
             "none": "No damage",
             "Short": {
-                "half": "½",
-                "full": "×1",
-                "double": "×2",
+                "half": "Half",
+                "full": "Full",
+                "double": "Double",
                 "heal": "Heal"
-            }
+            },
+            "Unknown": "Unknown creature",
+            "Splash": "Splash ({n})",
+            "ShiftHint": "Shift-click to add or subtract first",
+            "Shield": "Shield Block (uses the raised shield)",
+            "Undo": "Undo this damage",
+            "ApplyAll": "Apply all",
+            "ApplyAllHint": "Apply every row as suggested (rows waiting for a save are left)",
+            "AdjustDamage": "Adjust damage",
+            "AdjustHealing": "Adjust healing",
+            "AddOrSubtract": "Add (or subtract with a minus)",
+            "Apply": "Apply",
+            "SplashTitle": "Splash",
+            "BasicSave": "basic {save} save",
+            "Save": "{save} save",
+            "SplashMeta": "{n} to creatures within 5 feet"
         },
         "ItemSave": {
             "Button": "Saving throw",

@@ -227,7 +227,7 @@ function saveFor(group, token) {
 
 
 /** Mirrors the system's "apply damage" button for one token */
-async function applyRoll(damage, token, { message = null, item = null, origin = null, how = null } = {}) {
+async function applyRoll(damage, token, { message = null, item = null, origin = null, how = null, shield = false, rowKey = "applied" } = {}) {
     const actor = token.actor;
     // Persistent damage counts as 0 in a roll's total until it's rolled at the end of a turn,
     // so a roll that only adds persistent damage (Ignition's critical) still has to be applied
@@ -253,21 +253,37 @@ async function applyRoll(damage, token, { message = null, item = null, origin = 
         item: message?.item ?? item,
         skipIWR: false,
         rollOptions,
-        shieldBlockRequest: false,
+        shieldBlockRequest: !!shield,
         outcome: ctx?.outcome,
     };
     if (message) params[SHIELD_HINT] = message.id;
-    await clone.applyDamage(params);
-    await markApplied(message, token, { amount: damage.total, how });
+    const taken = await captureTaken(actor, () => clone.applyDamage(params));
+    await markApplied(message, token, { amount: damage.total, how, taken, rowKey });
     return damage.total;
 }
 
+/** Run a damage application and return the id of the "damage taken" card it posted (for undo from the row) */
+async function captureTaken(actor, fn) {
+    let takenId = null;
+    const hookId = Hooks.on("createChatMessage", (m) => {
+        if (!takenId && m.flags?.pf2e?.appliedDamage?.uuid === actor.uuid) takenId = m.id;
+    });
+    try {
+        await fn();
+    } finally {
+        Hooks.off("createChatMessage", hookId);
+    }
+    return takenId;
+}
+
 /** Remember on a damage card that a creature's damage was applied (its row then says so and isn't applied again) */
-async function markApplied(message, token, { amount = 0, how = null } = {}) {
+async function markApplied(message, token, { amount = 0, how = null, taken = null, rowKey = "applied" } = {}) {
     if (!message || !token || ctxOf(message)?.type !== "damage-roll") return;
     if (!(game.user.isGM || message.isOwner)) return;
     try {
-        await message.update({ [`flags.${MOD}.applied.${token.id}`]: { amount, how: how ?? "full", by: game.user.id } });
+        await message.update({ [`flags.${MOD}.${rowKey}.${token.id}`]: { amount, how: how ?? "full", by: game.user.id, taken } });
+        const takenMessage = taken ? game.messages.get(taken) : null;
+        if (takenMessage && (game.user.isGM || takenMessage.isOwner)) await takenMessage.update({ [`flags.${MOD}.rowOf`]: { message: message.id, token: token.id, rowKey } });
     } catch (err) {
         log("Could not mark the damage as applied:", err?.message);
     }
@@ -815,6 +831,7 @@ const promptedSaves = new Set();
 /** GM: ask the players whose creatures are targeted to roll their saves */
 async function promptPlayerSaves(message) {
     if (!setting("promptPlayerSaves") || setting("autoRollPlayerSaves") || !isActiveGM() || !isUseMessage(message)) return;
+    if (globalThis.NurochNoSavePrompts) return; // the GM held the key while the card was posted
     if (message.flags?.[MOD]?.awaitingArea ?? message.flags?.[SPELL_MOD]?.awaitingArea) return;
     const request = saveRequestOf(message);
     if (!request || !SAVE_STATS.includes(request.statistic)) return;
@@ -889,6 +906,7 @@ async function handleSavePrompt(data) {
         let save = await roll(false);
         if (save) save = await luckyQuietSave(actor, save, () => roll(true));
         if (save) await writeTargetHelperSave(message, data.variantId, token.id, data.variantId ? save : { ...save, dc: data.dc, token: token.uuid });
+        if (save) await postPlayerSaveCard(token, save, data.dc);
         return !!save;
     }
     const statistic = actor.saves?.[data.statistic] ?? actor.getStatistic?.(data.statistic);
@@ -1471,17 +1489,29 @@ async function checkInstantResolved(message) {
 const CHECK_TYPES = ["attack-roll", "saving-throw", "skill-check", "perception-check", "check", "flat-check", "counteract-check"];
 
 /** Hero Points of whoever would spend them (a familiar's master) */
+/** The point a reroll spends: Mythic Points when the mythic rules are on and the creature has some, else Hero Points */
 function heroPointsOf(actor) {
     const who = actor?.isOfType?.("familiar") ? actor.master : actor;
+    let mythicOn = false;
+    try {
+        const mode = game.settings.get("pf2e", "mythic");
+        mythicOn = !!mode && mode !== "disabled";
+    } catch {
+        mythicOn = false;
+    }
+    if (mythicOn) {
+        const mythic = Number(who?.getResource?.("mythic-points")?.value ?? who?.system?.resources?.mythicPoints?.value) || 0;
+        if (mythic > 0) return { actor: who, value: mythic, key: "mythic-points", mythic: true };
+    }
     const resource = who?.getResource?.("hero-points");
-    return { actor: who, value: Number(resource?.value ?? who?.system?.resources?.heroPoints?.value) || 0 };
+    return { actor: who, value: Number(resource?.value ?? who?.system?.resources?.heroPoints?.value) || 0, key: "hero-points", mythic: false };
 }
 
 async function spendHeroPoint(actor) {
-    const { actor: who, value } = heroPointsOf(actor);
+    const { actor: who, value, key } = heroPointsOf(actor);
     if (!who || value <= 0) return false;
-    if (typeof who.updateResource === "function") await who.updateResource("hero-points", value - 1);
-    else await who.update({ "system.resources.heroPoints.value": value - 1 });
+    if (typeof who.updateResource === "function") await who.updateResource(key, value - 1);
+    else await who.update({ [key === "mythic-points" ? "system.resources.mythicPoints.value" : "system.resources.heroPoints.value"]: value - 1 });
     return true;
 }
 
@@ -1556,8 +1586,9 @@ function renderRollTools(message, html) {
     const ctx = ctxOf(message);
     if (!root || !CHECK_TYPES.includes(ctx?.type) || !message.rolls?.[0]) return;
     const buttons = [];
-    if (message.isRerollable && heroPointsOf(message.actor).value > 0) {
-        buttons.push(`<button type="button" data-psaa-tool="hero" data-tooltip="${esc(t("Hero.Tooltip"))}"><i class="fa-solid fa-circle-h"></i> ${esc(t("Hero.Button"))}</button>`);
+    const points = heroPointsOf(message.actor);
+    if (message.isRerollable && points.value > 0) {
+        buttons.push(`<button type="button" data-psaa-tool="hero" data-tooltip="${esc(t(points.mythic ? "Hero.MythicTooltip" : "Hero.Tooltip"))}"><i class="fa-solid fa-circle-h"></i> ${esc(t(points.mythic ? "Hero.MythicButton" : "Hero.Button"))}</button>`);
     }
     if (game.user.isGM) buttons.push(`<button type="button" data-psaa-tool="adjust" data-tooltip="${esc(t("Adjust.Tooltip"))}"><i class="fa-solid fa-scale-balanced"></i> ${esc(t("Adjust.Button"))}</button>`);
     if (!buttons.length) return;
@@ -1566,7 +1597,7 @@ function renderRollTools(message, html) {
     bar.innerHTML = buttons.join("");
     bar.querySelector('[data-psaa-tool="hero"]')?.addEventListener("click", (event) => {
         event.preventDefault();
-        game.pf2e?.Check?.rerollFromMessage?.(message, { resource: "hero-points", keep: "new" });
+        game.pf2e?.Check?.rerollFromMessage?.(message, { resource: heroPointsOf(message.actor).key, keep: "new" });
     });
     bar.querySelector('[data-psaa-tool="adjust"]')?.addEventListener("click", async (event) => {
         event.preventDefault();
@@ -1583,7 +1614,8 @@ async function rerollStoredSave(message, tokenUuid, extra = null) {
     const entry = storedSaves(message)[token?.id];
     const data = extra ? entry?.extra?.[extra] : entry;
     if (!token?.actor || !data?.success || data.rerolled) return false;
-    if (heroPointsOf(token.actor).value <= 0) {
+    const points = heroPointsOf(token.actor);
+    if (points.value <= 0) {
         ui.notifications?.warn(t("Hero.None", { name: token.actor.name }));
         return false;
     }
@@ -1594,7 +1626,7 @@ async function rerollStoredSave(message, tokenUuid, extra = null) {
     if (!again) return false;
     await spendHeroPoint(token.actor);
     const first = { value: data.value, die: data.die, success: data.success };
-    await writeTargetHelperSave(message, null, token.id, { ...again, dc, token: token.uuid, rerolled: "hero-points", previous: data.success, first }, extra, { replace: true });
+    await writeTargetHelperSave(message, null, token.id, { ...again, dc, token: token.uuid, rerolled: points.key, previous: data.success, first }, extra, { replace: true });
     return true;
 }
 
@@ -1674,7 +1706,7 @@ function renderStoredSaves(message, html) {
     };
     const noteOf = (d) => {
         const parts = [];
-        if (d.rerolled) parts.push(t("Hero.Rerolled"));
+        if (d.rerolled) parts.push(t(d.rerolled === "mythic-points" ? "Hero.MythicRerolled" : "Hero.Rerolled"));
         if (d.adjusted) parts.push(d.adjustedFrom ? t("Saves.AdjustedFrom", { from: degreeLabel(d.adjustedFrom.success), to: degreeLabel(d.success) }) : t("Adjust.Adjusted"));
         if (d.lucky) parts.push(t("Lucky.Action"));
         if (d.die === 20) parts.push(t("Saves.Nat20"));
@@ -1686,8 +1718,9 @@ function renderStoredSaves(message, html) {
         if (!token || !d?.success || !setting("rollTools")) return [];
         const out = [];
         const what = extra ? ` (${statLabel(stat)})` : "";
-        if (!d.rerolled && !secretFor(d) && token.actor?.isOwner && heroPointsOf(token.actor).value > 0) {
-            out.push(`<button type="button" class="nga-save-button" data-psaa-reroll data-token="${esc(token.uuid)}" data-extra="${esc(extra)}">${esc(t("Saves.HeroButton"))}${esc(what)}</button>`);
+        const points = heroPointsOf(token.actor);
+        if (!d.rerolled && !secretFor(d) && token.actor?.isOwner && points.value > 0) {
+            out.push(`<button type="button" class="nga-save-button" data-psaa-reroll data-token="${esc(token.uuid)}" data-extra="${esc(extra)}">${esc(t(points.mythic ? "Saves.MythicButton" : "Saves.HeroButton"))}${esc(what)}</button>`);
         }
         if (game.user.isGM) out.push(`<button type="button" class="nga-save-button" data-psaa-adjust data-token="${esc(token.uuid)}" data-extra="${esc(extra)}">${esc(t("Saves.AdjustButton"))}${esc(what)}</button>`);
         return out;
@@ -1699,6 +1732,7 @@ function renderStoredSaves(message, html) {
     };
     const ids = [...new Set([...Object.keys(saves), ...targets.map((t) => t.id)])];
     const rows = [];
+    const waiting = [];
     let headerDc = null;
     for (const id of ids) {
         const d = saves[id] ?? {};
@@ -1719,7 +1753,13 @@ function renderStoredSaves(message, html) {
                 buttons.push(...tools(token, d));
                 notes.push(...noteOf(d));
                 headerDc ??= d.dc ?? null;
-            } else tag = `<span class="nga-save-quiet nga-save-wait">${esc(t("Saves.WaitingFor", { name: token?.name ?? "?" }))}</span>`;
+            } else {
+                tag = `<span class="nga-save-quiet nga-save-wait">${esc(t("Saves.WaitingFor", { name: token?.name ?? "?" }))}</span>`;
+                if (game.user.isGM && token && primary && SAVE_STATS.includes(primary.statistic)) {
+                    waiting.push({ token, npc: !isPlayerCreature(token.actor) });
+                    buttons.push(`<button type="button" class="nga-save-button" data-nga-gmroll data-token="${esc(token.uuid)}" data-tooltip="${esc(t("Saves.GmRollHint"))}">${esc(t("Saves.GmRoll"))}</button>`);
+                }
+            }
         }
         // A second save the card asks for: a line of its own under the row
         for (const r of extras) {
@@ -1731,8 +1771,8 @@ function renderStoredSaves(message, html) {
                 buttons.push(...tools(token, e, r.statistic, r.statistic));
             } else if (canRoll && token) buttons.push(`<button type="button" class="nga-save-button psaa-save-extra" data-token="${esc(token.uuid)}" data-statistic="${esc(r.statistic)}" data-dc="${r.dc}">${esc(t("Saves.RollExtra", { save: statLabel(r.statistic) }))}</button>`);
         }
-        rows.push(`<li class="nga-save-row">
-<div class="nga-save-line">${avatar(token)}<div class="nga-save-who"><strong class="nga-save-name">${esc(token?.name ?? "?")}</strong>${tag ? `<div class="nga-save-tag">${tag}</div>` : ""}</div>${total ? `<div class="nga-save-total">${total}</div>` : ""}</div>
+        rows.push(`<li class="nga-save-row" data-token="${esc(token?.uuid ?? "")}">
+<div class="nga-save-line">${avatar(token)}<div class="nga-save-who"><strong class="nga-save-name">${esc(token?.name ?? "?")}${token ? ` <i class="fa-solid fa-signal-stream nga-ping-row" data-tooltip="${esc(t("Saves.Ping"))}"></i>` : ""}</strong>${tag ? `<div class="nga-save-tag">${tag}</div>` : ""}</div>${total ? `<div class="nga-save-total">${total}</div>` : ""}</div>
 ${subs.map((x) => `<div class="nga-save-sub">${x}</div>`).join("")}
 ${notes.length ? `<div class="nga-save-note">${esc(notes.join(" · "))}</div>` : ""}
 ${buttons.length ? `<div class="nga-save-buttons">${buttons.join("")}</div>` : ""}
@@ -1745,7 +1785,25 @@ ${buttons.length ? `<div class="nga-save-buttons">${buttons.join("")}</div>` : "
     const stat = primary?.statistic ?? Object.values(saves).find((d) => d?.statistic)?.statistic ?? null;
     const dc = primary?.dc ?? headerDc;
     const sub = [stat ? statLabel(stat) : null, showDc && Number.isFinite(Number(dc)) && dc !== null ? `DC ${dc}` : null].filter(Boolean).join(" · ");
-    section.innerHTML = `<header class="nga-saves-head"><h3>${esc(t("Saves.Title"))}</h3><span>${esc(sub)}</span></header><ul class="nga-saves-list">${rows.join("")}</ul>${note}`;
+    const rollAll = waiting.length > 1 ? `<button type="button" class="nga-save-head-btn" data-nga-rollall="all">${esc(t("Saves.RollAll"))}</button>` : "";
+    const rollNpcs = waiting.filter((w) => w.npc).length > 1 && waiting.some((w) => !w.npc) ? `<button type="button" class="nga-save-head-btn" data-nga-rollall="npc">${esc(t("Saves.RollNpcs"))}</button>` : "";
+    section.innerHTML = `<header class="nga-saves-head"><h3>${esc(t("Saves.Title"))}</h3><span class="nga-saves-meta">${esc(sub)}</span>${rollAll || rollNpcs ? `<span class="nga-head-tools">${rollAll}${rollNpcs}</span>` : ""}</header><ul class="nga-saves-list">${rows.join("")}</ul>${note}`;
+    for (const button of section.querySelectorAll("[data-nga-gmroll]")) {
+        button.addEventListener("click", (event) => {
+            event.preventDefault();
+            button.disabled = true;
+            gmRollSave(message, button.dataset.token).catch((err) => warn("Save", err)).finally(() => (button.disabled = false));
+        });
+    }
+    for (const button of section.querySelectorAll("[data-nga-rollall]")) {
+        button.addEventListener("click", async (event) => {
+            event.preventDefault();
+            button.disabled = true;
+            const only = button.dataset.ngaRollall === "npc";
+            for (const w of waiting) if (!only || w.npc) await gmRollSave(message, w.token.uuid).catch((err) => warn("Save", err));
+        });
+    }
+    rowListeners(section, message, ".nga-save-row");
     for (const link of section.querySelectorAll("[data-psaa-reroll], [data-psaa-adjust]")) {
         link.addEventListener("click", (event) => {
             event.preventDefault();
@@ -1764,6 +1822,69 @@ ${buttons.length ? `<div class="nga-save-buttons">${buttons.join("")}</div>` : "
         });
     }
     (root.querySelector(".message-content") ?? root).append(section);
+}
+
+/** GM: roll a waiting creature's save from the card (a player's too: the GM rolls it for them) */
+async function gmRollSave(message, tokenUuid) {
+    const token = await fromUuid(tokenUuid);
+    const primary = saveRequestsOf(message)[0];
+    if (!game.user.isGM || !token?.actor || !primary || storedSaves(message)[token.id]) return false;
+    const npc = !isPlayerCreature(token.actor);
+    const save = await rollSaveQuietly({ token, statistic: primary.statistic, dc: primary.dc, item: primary.item ?? spellOf(message) ?? message.item ?? null, origin: message.actor ?? null, secret: npc && setting("privateNpcSaves"), skipDialog: true });
+    if (!save) return false;
+    await writeTargetHelperSave(message, null, token.id, { ...save, dc: primary.dc, token: token.uuid });
+    if (!npc) await postPlayerSaveCard(token, save, primary.dc);
+    return true;
+}
+
+/** "Players' saves also post a card": a plain card with the roll (it isn't read as a save, so nothing applies twice) */
+async function postPlayerSaveCard(token, save, dc) {
+    if (!setting("playerSaveCards") || !save?.roll) return;
+    try {
+        const roll = Roll.fromData(JSON.parse(save.roll));
+        const label = game.i18n.localize(CONFIG.PF2E?.saves?.[save.statistic] ?? save.statistic);
+        const showDc = setting("showDcToPlayers") ? ` (DC ${dc})` : "";
+        await roll.toMessage({ speaker: ChatMessage.getSpeaker({ token }), flavor: `<strong>${esc(t("Saves.CardFlavor", { save: label }))}${esc(showDc)}</strong> ${esc(degreeLabel(save.success))}`, flags: { [MOD]: { display: true } } });
+    } catch (err) {
+        log("Could not post the save card:", err?.message);
+    }
+}
+
+/** Rows of a list on a card: hover shows the token, the signal icon pings it, Shift+double-click takes it off (GM, author) */
+function rowListeners(section, message, selector) {
+    for (const row of section.querySelectorAll(selector)) {
+        const token = () => fromUuidQuiet(row.dataset.token);
+        row.addEventListener("mouseenter", () => {
+            const obj = token()?.object;
+            if (!obj?.isVisible || obj.controlled) return;
+            try {
+                obj.emitHoverIn ? obj.emitHoverIn(new PointerEvent("pointerenter")) : obj._onHoverIn?.(new PointerEvent("pointerenter"), { hoverOutOthers: false });
+            } catch {
+                /* the canvas isn't ready */
+            }
+        });
+        row.addEventListener("mouseleave", () => {
+            const obj = token()?.object;
+            try {
+                obj?.emitHoverOut ? obj.emitHoverOut(new PointerEvent("pointerleave")) : obj?._onHoverOut?.(new PointerEvent("pointerleave"));
+            } catch {
+                /* the canvas isn't ready */
+            }
+        });
+        row.querySelector(".nga-ping-row")?.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const obj = token()?.object;
+            if (obj && canvas?.ready) canvas.ping(obj.center);
+        });
+        row.addEventListener("dblclick", (event) => {
+            if (!event.shiftKey || !(game.user.isGM || message.isAuthor)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const uuid = row.dataset.token;
+            if (uuid) globalThis.NurochEngine?.removeTarget?.(message, uuid);
+        });
+    }
 }
 
 /** Roll one of a card's other saves for a creature, onto the card */
@@ -1920,7 +2041,7 @@ const api = {
     storedSaves, saveRequestsOf, rollExtraSave, isUseMessage, adjustCheckMessage, adjustedResult, rerollStoredSave,
     adjustStoredSave, rthOutcome, rollSaveQuietly, writeTargetHelperSave, targetsFor, quietSaveFilters,
     placeAreaShape: (spec, originDoc, name) => placeAreaInteractively(spec, originDoc, name), tokensInShape, shapeContains,
-    breakdownHtml, degreeLabel, groupOfAny, markApplied, savesInText, isPlayerCreature, exemptFromSave, promptPlayerSaves, rollNpcSaves,
+    breakdownHtml, degreeLabel, groupOfAny, gmRollSave, captureTaken, rowListeners, heroPointsOf, markApplied, savesInText, isPlayerCreature, exemptFromSave, promptPlayerSaves, rollNpcSaves,
     // shared with Spell Automation, which calls these instead of keeping its own copies
     applyRoll, groupEnd, groupOf, isSpellCastMessage, isSpellMessage, messagesAround, rawDescription, resolveTokens, rthOn, rthRows,
     rthSetting, sameSpell, saveFor, spellOf, targetHelperOn, tokenOfSaveMessage, toolbeltData,

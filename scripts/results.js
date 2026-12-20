@@ -704,7 +704,7 @@ export async function announce(record, { actor, title }) {
     try {
         await ChatMessage.create({
             speaker: ChatMessage.getSpeaker({ actor }),
-            content: `<div class="nga-note nga-results"><p><strong>${esc(title)}</strong></p><p>${record.summary.join("<br>")}</p></div>`,
+            content: `<div class="nga-note nga-results"><div class="nga-note-title">${esc(title)}</div><ul class="nga-lines">${record.summary.map((line) => `<li>${line}</li>`).join("")}</ul></div>`,
             flags: { [MOD]: { display: true } },
         });
     } catch (err) {
