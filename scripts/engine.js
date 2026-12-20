@@ -227,7 +227,7 @@ function saveFor(group, token) {
 
 
 /** Mirrors the system's "apply damage" button for one token */
-async function applyRoll(damage, token, { message = null, item = null, origin = null } = {}) {
+async function applyRoll(damage, token, { message = null, item = null, origin = null, how = null } = {}) {
     const actor = token.actor;
     // Persistent damage counts as 0 in a roll's total until it's rolled at the end of a turn,
     // so a roll that only adds persistent damage (Ignition's critical) still has to be applied
@@ -258,7 +258,19 @@ async function applyRoll(damage, token, { message = null, item = null, origin = 
     };
     if (message) params[SHIELD_HINT] = message.id;
     await clone.applyDamage(params);
+    await markApplied(message, token, { amount: damage.total, how });
     return damage.total;
+}
+
+/** Remember on a damage card that a creature's damage was applied (its row then says so and isn't applied again) */
+async function markApplied(message, token, { amount = 0, how = null } = {}) {
+    if (!message || !token || ctxOf(message)?.type !== "damage-roll") return;
+    if (!(game.user.isGM || message.isOwner)) return;
+    try {
+        await message.update({ [`flags.${MOD}.applied.${token.id}`]: { amount, how: how ?? "full", by: game.user.id } });
+    } catch (err) {
+        log("Could not mark the damage as applied:", err?.message);
+    }
 }
 
 /** Show a roll the module applied itself (e.g. a doubled critical), marked so nobody applies it again */
@@ -353,7 +365,7 @@ async function rollNpcSaves(castMessage) {
     const user = castMessage.actor ?? spell?.actor ?? null;
     for (const token of targetsFor(castMessage, castMessage)) {
         const actor = token.actor;
-        if (!actor || isPlayerCreature(actor) || actor === user) continue;
+        if (!actor || (isPlayerCreature(actor) && !setting("autoRollPlayerSaves")) || actor === user) continue;
         if (exemptFromSave(spell, actor)) continue;
         if (saveFor(castMessage, token)) continue;
         if (rthAutoRolls(castMessage, token.id, true)) continue; // Reyzor's Target Helper rolls it
@@ -362,10 +374,11 @@ async function rollNpcSaves(castMessage) {
         npcRolled.add(rolledKey);
         const statistic = actor.saves?.[defense.statistic];
         if (!statistic) continue;
+        const secret = setting("privateNpcSaves") && !isPlayerCreature(actor);
         if (setting("hideSaveCards")) {
             const variantId = targetHelperOn() ? thVariantFor(castMessage, defense.statistic) : null;
             try {
-                const save = await rollSaveQuietly({ token, statistic: defense.statistic, dc, item: spell, origin: castMessage.actor ?? spell?.actor, secret: setting("privateNpcSaves") });
+                const save = await rollSaveQuietly({ token, statistic: defense.statistic, dc, item: spell, origin: castMessage.actor ?? spell?.actor, secret });
                 if (save) await writeTargetHelperSave(castMessage, variantId, token.id, variantId ? save : { ...save, dc, token: token.uuid });
             } catch (err) {
                 warn(`Could not roll ${actor.name}'s save`, err);
@@ -378,8 +391,8 @@ async function rollNpcSaves(castMessage) {
                 item: spell,
                 origin: castMessage.actor ?? spell?.actor,
                 skipDialog: true,
-                messageMode: setting("privateNpcSaves") ? "blind" : "public",
-                rollMode: setting("privateNpcSaves") ? "blindroll" : "publicroll",
+                messageMode: secret ? "blind" : "public",
+                rollMode: secret ? "blindroll" : "publicroll",
             });
         } catch (err) {
             warn(`Could not roll ${actor.name}'s save`, err);
@@ -702,6 +715,21 @@ function savesInText(item, fallbackDC = null) {
         dc += Number(params.adjustment) || 0;
         out.push({ statistic, basic: params.basic === true || params.basic === "true", dc });
     }
+    // A save the GM added to an item whose text has no save link (the "Saving throw" button on its sheet)
+    const added = item?.flags?.[MOD]?.save;
+    if (!out.length && added?.statistic && SAVE_STATS.includes(added.statistic)) {
+        let dc = Number(added.dc);
+        if (!Number.isFinite(dc)) {
+            const slug = added.dc === "spell" ? "class-spell" : "class";
+            try {
+                dc = owner?.getStatistic?.(slug, { item })?.dc?.value ?? (added.dc === "spell" ? owner?.system?.attributes?.spellDC?.value : owner?.system?.attributes?.classDC?.value) ?? fallbackDC ?? NaN;
+            } catch {
+                dc = fallbackDC ?? NaN;
+            }
+        } else if (owner?.isElite) dc += 2;
+        else if (owner?.isWeak) dc -= 2;
+        if (Number.isFinite(dc)) out.push({ statistic: added.statistic, basic: !!added.basic, dc });
+    }
     return out;
 }
 
@@ -786,7 +814,7 @@ const promptedSaves = new Set();
 
 /** GM: ask the players whose creatures are targeted to roll their saves */
 async function promptPlayerSaves(message) {
-    if (!setting("promptPlayerSaves") || !isActiveGM() || !isUseMessage(message)) return;
+    if (!setting("promptPlayerSaves") || setting("autoRollPlayerSaves") || !isActiveGM() || !isUseMessage(message)) return;
     if (message.flags?.[MOD]?.awaitingArea ?? message.flags?.[SPELL_MOD]?.awaitingArea) return;
     const request = saveRequestOf(message);
     if (!request || !SAVE_STATS.includes(request.statistic)) return;
@@ -1892,7 +1920,7 @@ const api = {
     storedSaves, saveRequestsOf, rollExtraSave, isUseMessage, adjustCheckMessage, adjustedResult, rerollStoredSave,
     adjustStoredSave, rthOutcome, rollSaveQuietly, writeTargetHelperSave, targetsFor, quietSaveFilters,
     placeAreaShape: (spec, originDoc, name) => placeAreaInteractively(spec, originDoc, name), tokensInShape, shapeContains,
-    breakdownHtml, degreeLabel,
+    breakdownHtml, degreeLabel, groupOfAny, markApplied, savesInText, isPlayerCreature, exemptFromSave, promptPlayerSaves, rollNpcSaves,
     // shared with Spell Automation, which calls these instead of keeping its own copies
     applyRoll, groupEnd, groupOf, isSpellCastMessage, isSpellMessage, messagesAround, rawDescription, resolveTokens, rthOn, rthRows,
     rthSetting, sameSpell, saveFor, spellOf, targetHelperOn, tokenOfSaveMessage, toolbeltData,

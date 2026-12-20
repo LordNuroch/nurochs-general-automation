@@ -28,6 +28,7 @@ import * as Rules from "./rules.js";
 import * as Rolls from "./rolls.js";
 import * as Encounter from "./encounter.js";
 import * as Items from "./items.js";
+import * as DamageRows from "./damage-rows.js";
 
 function registerSettings() {
     const reg = (key, data) =>
@@ -83,6 +84,15 @@ function registerSettings() {
     reg("explorationClearOnCombat", { type: Boolean, default: false });
     reg("explorationClearOnRest", { type: Boolean, default: true });
     reg("stealthInitiative", { type: Boolean, default: false });
+    reg("damageRows", { type: Boolean, default: true });
+    reg("hideSystemDamageButtons", { type: Boolean, default: true });
+    reg("damageTotal", { type: Boolean, default: true });
+    reg("autoApplyDamage", { type: String, default: "npc", choices: { off: `${MOD}.Settings.autoApplyDamage.off`, gm: `${MOD}.Settings.autoApplyDamage.gm`, npc: `${MOD}.Settings.autoApplyDamage.npc`, all: `${MOD}.Settings.autoApplyDamage.all` } });
+    reg("autoRollStrikeDamage", { type: String, default: "npc", choices: { off: `${MOD}.Settings.autoRollStrikeDamage.off`, npc: `${MOD}.Settings.autoRollStrikeDamage.npc`, npcAsk: `${MOD}.Settings.autoRollStrikeDamage.npcAsk`, notPc: `${MOD}.Settings.autoRollStrikeDamage.notPc`, all: `${MOD}.Settings.autoRollStrikeDamage.all` } });
+    reg("secretActionCards", { type: Boolean, default: true });
+    reg("retargetButton", { type: Boolean, default: true });
+    reg("itemSaveButton", { type: Boolean, default: true });
+    reg("autoRollPlayerSaves", { type: Boolean, default: false });
     reg("openNpcSheets", { type: Boolean, default: false });
     reg("partyVisionToggle", { type: Boolean, default: false });
     reg("fastHealingTime", { type: Boolean, default: false });
@@ -143,7 +153,10 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
     SecretRolls.onRender(message, html);
     Rolls.onRender(message, html);
     Encounter.onRenderMessage(message, html);
+    DamageRows.onRender(message, html);
 });
+Hooks.on("getFeatSheetPF2eHeaderButtons", (app, buttons) => DamageRows.onSheetHeaderButtons(app, buttons));
+Hooks.on("getAbilitySheetPF2eHeaderButtons", (app, buttons) => DamageRows.onSheetHeaderButtons(app, buttons));
 
 Hooks.once("setup", () => {
     Rolls.install();
@@ -160,6 +173,7 @@ Hooks.once("ready", () => {
         Drinks.onPreCreate(message, userId);
         Extras.onPreCreate(message, userId);
         Extras.onPreCreateIncapacitation(message, userId);
+        DamageRows.onPreCreate(message, userId);
     });
 
     Hooks.on("createChatMessage", async (message, _options, userId) => {
@@ -170,6 +184,7 @@ Hooks.once("ready", () => {
             await Medicine.onBattleMedicineCard(message).catch((err) => warn("Battle Medicine", err));
             await ActionEffects.onCard(message).catch((err) => warn("Action effects", err));
         }
+        DamageRows.onCreate(message, userId).catch((err) => warn("Damage rows", err));
         if (!isActiveGM()) return;
         const run = async (fn, what) => {
             try {
@@ -205,6 +220,7 @@ Hooks.once("ready", () => {
     });
 
     Hooks.on("updateChatMessage", async (message, changes) => {
+        if (on()) DamageRows.onUpdate(message, changes).catch((err) => warn("Damage rows", err));
         if (!on() || !isActiveGM()) return;
         await Outcomes.onCard(message).catch((err) => warn("Card", err));
         await Maneuvers.onUpdate(message, changes).catch((err) => warn("Grapple, Trip, Shove, Disarm", err));

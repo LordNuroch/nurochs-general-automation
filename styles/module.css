@@ -296,3 +296,22 @@
 .nga-ping:hover { opacity: 1; }
 .nga-heightened { margin-left: 0.4em; font-size: 0.75em; padding: 0 0.4em; border-radius: 999px; background: #5b3e8a; color: #fff; white-space: nowrap; }
 .nga-heightened-row { box-shadow: inset 3px 0 0 #5b3e8a; }
+
+/* Damage rows */
+.nga-damage-rows { margin-top: 6px; border-top: 1px solid rgba(0,0,0,.25); padding-top: 4px; }
+.nga-damage-rows header { display: flex; align-items: center; justify-content: space-between; font-weight: bold; font-size: 0.85em; margin-bottom: 2px; }
+.nga-damage-rows .nga-row { display: flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 3px; min-height: 26px; }
+.nga-damage-rows .nga-row:nth-child(odd) { background: #ece2cc; }
+.nga-damage-rows .nga-row:nth-child(even) { background: #ddcead; }
+.nga-damage-rows .nga-row img { width: 22px; height: 22px; border: none; object-fit: contain; flex: 0 0 auto; }
+.nga-damage-rows .nga-row-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 0.85em; }
+.nga-damage-rows .nga-row-wait { font-size: 0.75em; font-style: italic; opacity: .7; }
+.nga-damage-rows .nga-row-done { font-size: 0.75em; color: #2e6b2e; font-weight: bold; }
+.nga-damage-rows .nga-applied .nga-row-btn { opacity: .55; }
+.nga-damage-rows .nga-row-btns { display: flex; gap: 2px; flex: 0 0 auto; }
+.nga-damage-rows .nga-row-btn { width: auto; min-width: 26px; height: 20px; line-height: 18px; padding: 0 4px; font-size: 0.75em; margin: 0; }
+.nga-damage-rows .nga-row-btn.nga-suggested { border-color: #8b5a1b; box-shadow: 0 0 0 1px #8b5a1b inset; font-weight: bold; }
+.nga-damage-rows .nga-row-total { font-size: 0.8em; font-weight: bold; text-align: right; padding: 2px 4px; }
+.nga-retarget { width: auto; height: 20px; line-height: 18px; padding: 0 6px; font-size: 0.75em; margin: 0; }
+.nga-retarget-bar { display: flex; justify-content: flex-end; margin-top: 4px; }
+.nga-secret-card p { font-style: italic; }

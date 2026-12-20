@@ -276,6 +276,51 @@
             "doublingRings": {
                 "name": "Doubling Rings",
                 "hint": "With two one-handed melee weapons held, the golden ring's weapon shares its potency and striking runes with the other (you're asked which hand has the golden ring)."
+            },
+            "damageRows": {
+                "name": "Damage rows on damage cards",
+                "hint": "A row per target with ½, ×1, ×2 and Heal buttons. With a basic save, each row suggests the button for that creature's result. Rows show when damage was applied."
+            },
+            "hideSystemDamageButtons": {
+                "name": "Hide the system's damage buttons when rows show",
+                "hint": "The card's own Damage, Half, Double and Heal buttons are hidden while the rows are there."
+            },
+            "damageTotal": {
+                "name": "Total for area damage",
+                "hint": "Once every target of area damage has had its damage applied, the card shows the total dealt."
+            },
+            "autoApplyDamage": {
+                "name": "Apply damage automatically",
+                "hint": "Damage is applied as each row suggests (a basic save's result is waited for). Spells are applied by Spell Automation, so they aren't affected.",
+                "off": "Off",
+                "gm": "Only damage the GM rolls",
+                "npc": "Only to NPCs",
+                "all": "Everything"
+            },
+            "autoRollStrikeDamage": {
+                "name": "Roll Strike damage on a hit",
+                "hint": "Rolled on the attacker's own client, as a critical on a critical hit.",
+                "off": "Off",
+                "npc": "NPCs' Strikes",
+                "npcAsk": "NPCs' Strikes; ask players",
+                "all": "Everyone's Strikes",
+                "notPc": "Anyone's Strikes, unless the target is a player character"
+            },
+            "secretActionCards": {
+                "name": "Secret actions with saves get a public card",
+                "hint": "When the GM uses an action privately or blind from a token the players can see, and it asks for saves, a card saying \"Someone used an action\" is posted with the saves on it."
+            },
+            "retargetButton": {
+                "name": "Set targets button",
+                "hint": "Damage cards and cards that ask for saves get a button for the GM (and the card's author) to change the targets to the ones selected now."
+            },
+            "itemSaveButton": {
+                "name": "Saving throw button on feat and ability sheets (GM)",
+                "hint": "Add a save to a feat or NPC ability whose text has no save link. It's asked for when the item is used."
+            },
+            "autoRollPlayerSaves": {
+                "name": "Roll player characters' saves automatically",
+                "hint": "Off: players roll their own saves when asked. On: their saves are rolled for them like NPCs' (not privately)."
             }
         },
         "Degree": {
@@ -678,6 +723,42 @@
             "Devoured": "Flat check {value}: the bag devours the {item}.",
             "DevourReach": "Flat check {value}: the {bag} tries to devour what reached in (GM's call).",
             "RingsPrompt": "Which weapon is in the hand with the golden ring?"
+        },
+        "Rows": {
+            "Title": "Damage",
+            "Waiting": "waiting for the save",
+            "Applied": "applied {n}",
+            "Total": "Total damage dealt: {n} (rolled {each})",
+            "Retarget": "Set targets",
+            "RetargetHint": "Use the targets you have selected now",
+            "NoTargets": "Target the creatures first.",
+            "RollDamageTitle": "Roll damage",
+            "RollDamage": "Your Strike with {item} hit. Roll damage now?",
+            "half": "Half damage",
+            "full": "Full damage",
+            "double": "Double damage",
+            "heal": "Heal instead",
+            "none": "No damage",
+            "Short": {
+                "half": "½",
+                "full": "×1",
+                "double": "×2",
+                "heal": "Heal"
+            }
+        },
+        "ItemSave": {
+            "Button": "Saving throw",
+            "Title": "Saving throw: {name}",
+            "Hint": "For an item whose text has no save link. It's asked of the targets when the item is used, like a written save.",
+            "Save": "Save",
+            "None": "None (remove)",
+            "DC": "DC",
+            "DCHint": "A number, or class (the creature's class DC) or spell (its spell DC).",
+            "Basic": "Basic save"
+        },
+        "SecretAction": {
+            "Someone": "Someone",
+            "Used": "Someone used an action."
         }
     }
 }

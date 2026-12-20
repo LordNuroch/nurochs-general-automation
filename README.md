@@ -76,6 +76,35 @@ one card** to go back to a card per save. Saves rolled by hand from the card's o
 roll and still post their own card.
 
 
+## Damage on the card (1.7.0)
+
+What PF2e Target Helper did, built in. With these on, you don't need Target Helper.
+
+- **Damage rows:** a damage card gets a row per target, with ½, ×1, ×2 and Heal buttons. For a Strike that's its
+  target; for a spell, action or feat it's the card's targets (or the creatures in its placed area). When the damage
+  comes with a basic save (a spell, Breath Weapon, any action or feat with a basic save), each row shows that creature's
+  result and highlights the matching button; "waiting for the save" until it's rolled. A row says when damage was
+  applied, whether by a button, by Spell Automation or automatically. Area damage shows the total once every row is
+  applied. The system's own damage buttons are hidden while the rows are there.
+  The GM and whoever rolled the damage can use the buttons; players' clicks are applied through the GM.
+- **Apply damage automatically:** off, only the GM's rolls, only to NPCs (the default), or everything. A basic save's
+  result is waited for. Spells are applied by Spell Automation, so this leaves them alone. Shield Block (Reaction
+  Prompter) still works on damage applied this way.
+- **Roll Strike damage on a hit:** for NPCs (the default), NPCs with players asked "Roll damage now?", anyone's Strike
+  unless the target is a player character, everyone, or off.
+  A critical hit rolls critical damage. A failed concealed or hidden flat check doesn't roll.
+- **Set targets:** damage cards and cards that ask for saves get a **Set targets** button for the GM and the card's
+  author. It uses the creatures you have targeted now: new targets get their saves (NPCs rolled, players prompted), and
+  creatures no longer targeted come off the Saves list.
+- **Secret actions with saves:** when the GM uses an action privately or blind from a token the players can see, and it
+  asks for saves, a public card says "Someone used an action" (with its traits) and carries the Saves list, so players
+  see their results and can use Hero Points. The secret card and the public one stay in step.
+- **Saving throw on feats and NPC abilities (GM):** a **Saving throw** button on a feat's or ability's sheet header
+  adds a save to an item whose text has no save link: the save, the DC (a number, or the creature's class or spell DC)
+  and whether it's basic. It's then asked for whenever the item is used, like a written save.
+- **Roll player characters' saves automatically:** off by default (players roll their own). On, their saves are rolled
+  for them like NPCs' (not privately).
+
 ## Request a secret roll (GM tool)
 
 For the checks the GM rolls in secret: Seek, Sense Motive, Recall Knowledge, Identify Magic and the like. The GM's token
@@ -424,6 +453,15 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Ping button on chat cards (each user) | on |
 | Show where effects came from (each user) | with Alt |
 | Mark heightened spells (each user) | on |
+| Damage rows on damage cards | on |
+| Hide the system's damage buttons when rows show | on |
+| Total for area damage | on |
+| Apply damage automatically | only to NPCs |
+| Roll Strike damage on a hit | NPCs' Strikes |
+| Secret actions with saves get a public card | on |
+| Set targets button | on |
+| Saving throw button on feat and ability sheets (GM) | on |
+| Roll player characters' saves automatically | off |
 
 The save, area, Hero Point and each-turn settings were Spell Automation's before; they start at their defaults here.
 
