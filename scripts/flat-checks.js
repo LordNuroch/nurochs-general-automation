@@ -83,6 +83,7 @@ export function onPreCreate(message, userId) {
     if (userId !== game.user.id || !on()) return;
     const ctx = message.flags?.pf2e?.context ?? null;
     try {
+        if (selfChecks(message, ctx)) return;
         if (ctx?.type === "attack-roll" || (ctx?.type === "skill-check" && actionOf(ctx.options ?? []))) checkTargetedRoll(message, ctx);
         else spellTargets(message, ctx);
     } catch (err) {
@@ -112,6 +113,50 @@ function checkTargetedRoll(message, ctx) {
     }
     recentFails.set(key, { at: Date.now(), check });
     markFailed(message, ctx, { ...check, roll: roll?.toJSON?.() ?? null });
+}
+
+/**
+ * Your own conditions: casting while stupefied (DC 5 + its value), an auditory spell while deafened (DC 5; every spell
+ * but subtle ones with "All spells are auditory"), a manipulate action or spell while grabbed (DC 5). A failure loses
+ * the spell or action: nothing it does is applied. Returns true when it was lost.
+ */
+function selfChecks(message, ctx) {
+    if (setting("selfFlatChecks") === false) return false;
+    const actor = message.actor;
+    if (!actor?.hasCondition) return false;
+    const spell = spellOfMessage(message);
+    const origin = message.flags?.pf2e?.origin ?? {};
+    const isCast = !!spell && (ctx?.type === "spell-cast" || (!ctx && !(message.rolls?.length > 0) && (origin.rollOptions ?? []).includes("origin:action:slug:cast-a-spell")));
+    const item = isCast ? spell : message.item;
+    const isAction = !isCast && item && ["action", "feat"].includes(item.type) && (!ctx || ctx.type === "self-effect");
+    if (!isCast && !isAction) return false;
+    const traits = new Set(item.system?.traits?.value ?? []);
+    const checks = [];
+    const stupefied = actor.itemTypes?.condition?.find((c) => c.slug === "stupefied")?.value ?? actor.itemTypes?.condition?.find((c) => c.slug === "stupefied")?._source?.system?.value?.value;
+    if (isCast && stupefied) checks.push({ dc: 5 + Number(stupefied), reason: "stupefied" });
+    const auditory = traits.has("auditory") || (isCast && setting("allSpellsAuditory") && !traits.has("subtle"));
+    if (isCast && auditory && actor.hasCondition("deafened")) checks.push({ dc: 5, reason: "deafened" });
+    if (traits.has("manipulate") && actor.hasCondition("grabbed")) checks.push({ dc: 5, reason: "grabbed" });
+    if (traits.has("concentrate") && (actor.itemTypes?.effect ?? []).some((e) => /synesthesia/i.test(e.slug ?? e.name ?? ""))) checks.push({ dc: 5, reason: "synesthesia" });
+    if (!checks.length) return false;
+    const lines = [];
+    let lost = null;
+    for (const c of checks) {
+        const { value } = rollD20();
+        const check = { ...c, value, passed: value >= c.dc, targetName: message.token?.name ?? actor.name };
+        lines.push(`<div class="nga-flat ${check.passed ? "pass" : "fail"}"><i class="fa-solid fa-dice-d20"></i> ${esc(t(check.passed ? "Flat.SelfPassed" : "Flat.SelfFailed", { dc: check.dc, value: check.value, why: t(`Flat.Reason.${c.reason}`), name: check.targetName }))}</div>`);
+        if (!check.passed && !lost) lost = check;
+    }
+    const changes = { flavor: `${message.flavor ?? ""}${lines.join("")}` };
+    if (lost) {
+        const targets = [...(game.user.targets ?? [])].map((tk) => tk.document?.uuid).filter(Boolean);
+        changes[`flags.${MOD}.lost`] = true;
+        changes[`flags.${MOD}.flatCheck`] = { ...lost, passed: false, self: true };
+        changes[`flags.${MOD}.flatFailed`] = targets;
+        if (spell) spellFails.set(`${actor.uuid}|${spell.uuid ?? spell.id}`, { at: Date.now(), failed: targets });
+    }
+    message.updateSource(changes);
+    return !!lost;
 }
 
 /** A failed flat check: the roll misses (an action has no effect) */

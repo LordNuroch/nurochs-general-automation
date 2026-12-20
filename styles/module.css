@@ -286,3 +286,13 @@
 .nga-secret-table .nga-total { font-size: 1.05em; }
 .nga-secret-card .nga-secret-foot { margin: 0.4em 0 0; font-size: 0.8em; opacity: 0.75; }
 .nga-secret-prompt p { margin: 0.4em 0; }
+
+/* Results, rules and blind rolls */
+.nga-results p { margin: 0.2em 0; }
+.nga-rule-form textarea { width: 100%; font-family: inherit; }
+.nga-blind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2em 1em; }
+.nga-note-inline { font-size: 0.8em; opacity: 0.75; margin-top: 0.2em; }
+.nga-ping { margin-left: 0.3em; opacity: 0.6; cursor: pointer; }
+.nga-ping:hover { opacity: 1; }
+.nga-heightened { margin-left: 0.4em; font-size: 0.75em; padding: 0 0.4em; border-radius: 999px; background: #5b3e8a; color: #fff; white-space: nowrap; }
+.nga-heightened-row { box-shadow: inset 3px 0 0 #5b3e8a; }

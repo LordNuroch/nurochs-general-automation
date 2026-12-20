@@ -584,8 +584,11 @@ async function rollSaveQuietly({ token, statistic, dc, item, origin, secret, ski
     const r = captured?.roll ?? roll;
     if (!r) return null;
     const ctx = captured?.flags?.context ?? {};
-    const success = captured?.success ?? ctx.outcome;
+    let success = captured?.success ?? ctx.outcome;
     if (!success) return null;
+    // the incapacitation setting can put the result back to what it was without it
+    const unIncapacitated = globalThis.NurochIncapacitation?.({ ...ctx, outcome: success }, token.actor) ?? null;
+    if (unIncapacitated) success = unIncapacitated;
     const die = r.dice?.[0]?.total ?? r.terms?.[0]?.total ?? 10;
     return {
         die: Math.min(20, Math.max(1, die)),
@@ -1269,6 +1272,7 @@ async function chooseAreaSpec(message, item) {
 /** Will this client be asked to place the card's area as soon as it's posted? (decided before it's created) */
 function willPlaceArea(message) {
     if (!setting("autoPlaceAreas") || !canvas?.ready) return false;
+    if (message?.flags?.[MOD]?.lost) return false; // a failed flat check (stupefied, deafened, grabbed): the spell is lost
     const item = isSpellMessage(message) ? spellOf(message) : message.item;
     if (!item || !areaSpecs(item).length) return false;
     const actor = message.actor ?? item.actor;
@@ -1310,6 +1314,7 @@ function areaOriginOf(message) {
 
 async function placeAreaFor(message, { manual = false } = {}) {
     if (!manual && !setting("autoPlaceAreas")) return releaseArea(message);
+    if (!manual && message?.flags?.[MOD]?.lost) return releaseArea(message);
     const item = isSpellMessage(message) ? spellOf(message) : message.item;
     if (!item || !canvas?.ready) return releaseArea(message);
     const actor = message.actor ?? item.actor;
@@ -1888,6 +1893,9 @@ const api = {
     adjustStoredSave, rthOutcome, rollSaveQuietly, writeTargetHelperSave, targetsFor, quietSaveFilters,
     placeAreaShape: (spec, originDoc, name) => placeAreaInteractively(spec, originDoc, name), tokensInShape, shapeContains,
     breakdownHtml, degreeLabel,
+    // shared with Spell Automation, which calls these instead of keeping its own copies
+    applyRoll, groupEnd, groupOf, isSpellCastMessage, isSpellMessage, messagesAround, rawDescription, resolveTokens, rthOn, rthRows,
+    rthSetting, sameSpell, saveFor, spellOf, targetHelperOn, tokenOfSaveMessage, toolbeltData,
 };
 globalThis.NurochEngine = api;
 

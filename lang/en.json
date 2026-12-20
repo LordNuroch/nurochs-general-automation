@@ -105,6 +105,177 @@
             "secretRolls": {
                 "name": "Request a secret roll (GM tool)",
                 "hint": "Adds a button to the GM's token tools. Pick a roll, a DC and who rolls: each player rolls without seeing the result, and the results go on one card only the GM sees."
+            },
+            "skillResults": {
+                "name": "Skill action results",
+                "hint": "Demoralize, Feint, Bon Mot, Aid, Treat Poison and any other check against a target: what its text says for the result is applied."
+            },
+            "abilityResults": {
+                "name": "Results of saves against abilities",
+                "hint": "A save against a monster ability or a feat (not a spell or an impulse): what the ability's text says for the result is applied."
+            },
+            "announceResults": {
+                "name": "Say what was applied",
+                "hint": "Posts a short line in chat listing what a result applied."
+            },
+            "strikeNotes": {
+                "name": "Critical specialization and runes",
+                "hint": "When a Strike hits or critically hits, the notes on its damage roll are applied: critical specialization, property runes, and similar."
+            },
+            "monsterFollowUps": {
+                "name": "Monster Grab, Knockdown and Push",
+                "hint": "After a monster's Strike hits, its Grab, Knockdown or Push.",
+                "ask": "Ask the GM each time",
+                "always": "Always roll it",
+                "off": "Off"
+            },
+            "monsterAuras": {
+                "name": "Monster auras with a save",
+                "hint": "Frightful Presence, stenches and other auras: creatures entering (or starting or ending their turn in) the aura save, and temporary immunity is recorded."
+            },
+            "auraTargets": {
+                "name": "Monster auras affect",
+                "hint": "Who a monster's aura with a save affects.",
+                "enemies": "Its enemies",
+                "all": "Every creature (as written)"
+            },
+            "actionEffects": {
+                "name": "Effects actions give others",
+                "hint": "An action that links an effect for an ally or target puts it on the creatures you target; \"choose one\" actions ask which."
+            },
+            "otherConsumables": {
+                "name": "Talismans, oils and other consumables",
+                "hint": "Using a talisman, oil, fulu, drug, gadget or other consumable gives its user the effects its text links."
+            },
+            "endOnKnockout": {
+                "name": "End effects when knocked out",
+                "hint": "A creature that falls unconscious loses its stances, Rage, and effects that say they end when you're knocked out."
+            },
+            "incapacitation": {
+                "name": "Incapacitation",
+                "hint": "How the incapacitation trait changes saves and checks.",
+                "rules": "As written",
+                "off": "Ignore it",
+                "players": "Only protects player characters",
+                "npcs": "Only protects NPCs",
+                "rollTwice": "Roll twice, take the higher",
+                "bloodied": "\"Bloodied\" rule: roll twice; above half HP, a critical failure is only a failure"
+            },
+            "blindWho": {
+                "name": "Blind rolls: whose rolls",
+                "hint": "Whose checks chosen under \"Blind rolls\" are rolled blind.",
+                "players": "Players' characters",
+                "npcs": "NPCs",
+                "all": "Everyone's"
+            },
+            "blindRollsMenu": {
+                "name": "Blind rolls",
+                "label": "Choose blind rolls",
+                "hint": "Pick the checks (Recall Knowledge, Sense Motive, Seek…) that are rolled blind automatically."
+            },
+            "rulesMenu": {
+                "name": "Rule editor",
+                "label": "Open the rule editor",
+                "hint": "Make your own automation: when an ability is used, a check or save has a result, a Strike hits, or a turn starts or ends."
+            },
+            "blindAllSkills": {
+                "name": "Blind rolls: every skill and Perception check",
+                "hint": "Every skill and Perception check is rolled blind (for the creatures \"Blind rolls: whose rolls\" names)."
+            },
+            "blindSkipSkills": {
+                "name": "Blind rolls: skip these skills",
+                "hint": "With every check blind, these skills are still rolled openly. Separate with commas: athletics, acrobatics."
+            },
+            "blindOnlySkills": {
+                "name": "Blind rolls: only these skills",
+                "hint": "With every check blind, only these skills are blind (this wins over the skip list). Separate with commas."
+            },
+            "blindHiddenTokens": {
+                "name": "Rolls by hidden tokens are blind",
+                "hint": "A token hidden from players rolls blind."
+            },
+            "hidePrivateGM": {
+                "name": "Hide the GM's private rolls",
+                "hint": "Players don't see the GM's private and blind rolls at all (not even \"rolled privately\")."
+            },
+            "hidePrivatePlayer": {
+                "name": "Hide other players' private rolls",
+                "hint": "Players don't see other players' private and blind rolls at all."
+            },
+            "demoralizeLanguage": {
+                "name": "Demoralize: no shared language",
+                "hint": "Demoralize gets the −4 when the target doesn't share a language with you (not with Intimidating Glare)."
+            },
+            "selfFlatChecks": {
+                "name": "Flat checks for your own conditions",
+                "hint": "Casting while stupefied (DC 5 + its value), an auditory spell while deafened (DC 5), a manipulate action or spell while grabbed (DC 5). A failure loses the spell or action."
+            },
+            "allSpellsAuditory": {
+                "name": "All spells are auditory",
+                "hint": "For the deafened flat check, every spell counts as auditory except spells with the subtle trait."
+            },
+            "explorationEffects": {
+                "name": "Exploration activities as effects",
+                "hint": "The exploration activities a character chooses show as effects on its token (Scout and Follow the Expert use the system's effects)."
+            },
+            "explorationRoll": {
+                "name": "Roll exploration activities when chosen",
+                "hint": "Avoid Notice rolls Stealth and Search rolls Perception when the activity is chosen."
+            },
+            "explorationRollSecret": {
+                "name": "Exploration rolls are secret",
+                "hint": "Those rolls are blind: only the GM sees the result."
+            },
+            "explorationClearOnCombat": {
+                "name": "Clear exploration activities when an encounter starts",
+                "hint": ""
+            },
+            "explorationClearOnRest": {
+                "name": "Clear exploration activities after resting",
+                "hint": "After Rest for the Night."
+            },
+            "stealthInitiative": {
+                "name": "Last Stealth roll as initiative",
+                "hint": "When an encounter starts, a creature that rolled Stealth (Avoid Notice, Hide, Sneak) in the last 10 minutes uses that result as its initiative."
+            },
+            "openNpcSheets": {
+                "name": "Open NPC sheets on their turns",
+                "hint": "The GM's screen opens the sheet of the NPC whose turn it is (and closes the last one)."
+            },
+            "partyVisionToggle": {
+                "name": "Shared party vision off during encounters",
+                "hint": "Turns the system's shared party vision off when an encounter starts and back on when it ends."
+            },
+            "fastHealingTime": {
+                "name": "Fast healing as time passes",
+                "hint": "Outside encounters, fast healing and regeneration heal for each round of game time that passes."
+            },
+            "pingButton": {
+                "name": "Ping button on chat cards",
+                "hint": "A crosshair on each card's header pings and pans to the creature that posted it."
+            },
+            "effectLines": {
+                "name": "Show where effects came from",
+                "hint": "Lines from the creature that made an effect to the one that has it, when you hover a token.",
+                "off": "Never",
+                "alt": "While holding Alt",
+                "always": "Always"
+            },
+            "highlightHeightened": {
+                "name": "Mark heightened spells",
+                "hint": "Spells prepared or cast above their rank are marked on the character sheet."
+            },
+            "breathing": {
+                "name": "Holding breath and suffocating",
+                "hint": "A Holding Breath effect counts down each round (5 + Constitution); at 0 the creature falls unconscious and suffocates, saving each turn."
+            },
+            "cursedBags": {
+                "name": "Bag of Devouring and Bag of Weasels",
+                "hint": "The flat check when something goes into or comes out of the bag, and what happens on a failure."
+            },
+            "doublingRings": {
+                "name": "Doubling Rings",
+                "hint": "With two one-handed melee weapons held, the golden ring's weapon shares its potency and striking runes with the other (you're asked which hand has the golden ring)."
             }
         },
         "Degree": {
@@ -277,8 +448,14 @@
                 "undetected": "(undetected)",
                 "invisible": "(invisible)",
                 "dazzled": "(you're dazzled)",
-                "blinded": "(you're blinded)"
-            }
+                "blinded": "(you're blinded)",
+                "stupefied": "(stupefied)",
+                "deafened": "(deafened: auditory)",
+                "synesthesia": "(synesthesia: concentrate)",
+                "grabbed": "(grabbed: manipulate)"
+            },
+            "SelfPassed": "Flat check DC {dc} {why}: {value}, {name} keeps it.",
+            "SelfFailed": "Flat check DC {dc} {why}: {value}. {name} loses the spell or action: nothing it does is applied."
         },
         "Maneuver": {
             "Grabbed": "{target} is grabbed by {name} until the end of {name}'s next turn.",
@@ -356,6 +533,151 @@
             "RollFor": "Roll for {name}",
             "Missing": "Can't roll this.",
             "Foot": "Only you can see this card. Hover a total for its breakdown."
+        },
+        "Results": {
+            "Title": "{name}: {result}",
+            "SaveTitle": "{name}",
+            "Degree": {
+                "criticalSuccess": "critical success",
+                "success": "success",
+                "failure": "failure",
+                "criticalFailure": "critical failure"
+            },
+            "Removed": "no longer {condition}",
+            "OffGuard": "off-guard",
+            "OffGuardTo": "off-guard to {name}",
+            "Damage": "takes {formula}",
+            "Healed": "regains {amount} HP",
+            "TempHP": "{amount} temporary HP",
+            "Pushed": "pushed {feet} feet",
+            "Pulled": "pulled {feet} feet"
+        },
+        "Strike": {
+            "Title": "{name}",
+            "FollowUpTitle": "Follow-up",
+            "FollowUp": "Use {ability} on {target}? ({free})",
+            "Free": "free action",
+            "OneAction": "1 action"
+        },
+        "Actions": {
+            "Choose": "Choose what {name} does:",
+            "Rider": "Strike rider"
+        },
+        "Knockout": {
+            "Ended": "{name} is knocked out: {effects} ended."
+        },
+        "Incapacitation": {
+            "Ignored": "Incapacitation not applied (setting): {from} → {to}"
+        },
+        "Blind": {
+            "Intro": "These checks are rolled blind: only the GM sees the result. Who this applies to is set in the module's settings."
+        },
+        "Rules": {
+            "Title": "Your rules",
+            "Rule": "Rule",
+            "On": "On",
+            "None": "No rules yet. Add one to make something happen when an ability is used, a Strike hits, or a turn starts.",
+            "Intro": "Each rule runs when its trigger happens to an ability, item or effect with the name you give.",
+            "Add": "Add rule",
+            "Edit": "Edit rule",
+            "EditShort": "Edit",
+            "Delete": "Delete",
+            "DeleteSure": "Delete the rule \"{name}\"?",
+            "Close": "Close",
+            "Save": "Save",
+            "Name": "Name",
+            "When": "When",
+            "Match": "Ability, item, weapon or effect name",
+            "MatchHint": "e.g. Demoralize, Longsword, Effect: Rage (* for anything)",
+            "Results": "Only on these results",
+            "ResultsHint": "For checks and saves. None ticked: every result.",
+            "Who": "Who it happens to",
+            "WhoTarget": "The target (or the creature that saved)",
+            "WhoSelf": "The user",
+            "Text": "What happens",
+            "TextHint": "The target is frightened 1 for 1 round.",
+            "TextHelp": "Write it like ability text: \"frightened 1 for 1 round\", \"takes 2d6 fire damage\", \"is pushed 10 feet\", \"gains a +1 status bonus to AC until the end of your next turn\". Drop an effect here to add it.",
+            "Ran": "Your rule: {name}",
+            "Trigger": {
+                "used": "It's used",
+                "check": "Its check against a target has a result",
+                "save": "A save against it has a result",
+                "hit": "A Strike with it hits",
+                "crit": "A Strike with it critically hits",
+                "turnStart": "A creature with it starts its turn",
+                "turnEnd": "A creature with it ends its turn",
+                "attack": "Its attack roll has a result",
+                "damageTaken": "A creature with it takes damage",
+                "healingTaken": "A creature with it is healed",
+                "spellCast": "It's cast (a spell)",
+                "selfEffect": "Its effect is applied to its user",
+                "itemAdded": "It's added to a creature",
+                "itemRemoved": "It's removed from a creature"
+            },
+            "WhoList": {
+                "target": "The target (or the creature that saved)",
+                "self": "The user",
+                "allies": "Allies within range of the user",
+                "party": "Everyone in the party",
+                "origin": "Whoever made it or dealt the damage"
+            },
+            "ActionList": {
+                "text": "Apply what the text says",
+                "effect": "Add an effect (its UUID)",
+                "macro": "Run a macro (its UUID)",
+                "optionOn": "Turn a roll option on (domain:option)",
+                "optionOff": "Turn a roll option off (domain:option)",
+                "badgeUp": "Raise an effect's badge (effect name)",
+                "badgeDown": "Lower an effect's badge (effect name)",
+                "removeEffect": "Remove an effect (name)",
+                "removeCondition": "Remove conditions (slugs)"
+            },
+            "Range": "Range for allies (feet)",
+            "Action": "What it does",
+            "Value": "Value (UUID, roll option, effect or condition)",
+            "ValueHint": "Drop an effect or macro here, or type a name",
+            "Predicate": "Only if the creature has these roll options (JSON array)",
+            "MacroRan": "ran {name}",
+            "BuiltIn": "Built-in rules ({count})",
+            "ShowBuiltIn": "Show built-in rules",
+            "HideBuiltIn": "Hide built-in rules",
+            "Export": "Export",
+            "Import": "Import",
+            "ImportReplace": "Replace my rules (otherwise add to them)",
+            "ImportBad": "That file isn't a rules file."
+        },
+        "Rolls": {
+            "Unintelligible": "Unintelligible"
+        },
+        "Exploration": {
+            "Effect": "Exploring: {name}"
+        },
+        "Encounter": {
+            "Ping": "Ping this creature",
+            "NotHere": "That creature isn't on this scene.",
+            "Heightened": "Heightened ({rank})"
+        },
+        "Items": {
+            "Apply": "Apply",
+            "Skip": "Skip",
+            "ShockTitle": "Shock rune",
+            "ShockPrompt": "Pick up to two other creatures within 10 feet of the target to take {amount} electricity damage.",
+            "ShockArc": "electricity arcs",
+            "AxeTitle": "Axe critical specialization",
+            "AxePrompt": "Pick a creature next to the target and within your reach. If its AC is below your attack roll, it takes {amount} damage.",
+            "AxeSplash": "the swing carries through",
+            "AxeMissed": "{name}'s AC is too high: the swing doesn't carry through.",
+            "BowQuestion": "Is {name} next to a surface it could be pinned to?",
+            "Pinned": "Pinned ({weapon})",
+            "PinnedText": "Stuck to a surface: immobilized until it spends an Interact action to pull the missile free with a DC {dc} Athletics check.",
+            "Suffocating": "Suffocating",
+            "SuffocatingText": "Unconscious and can't recover while suffocating. A Fortitude save at the end of each turn: DC 20, +5 each turn; a failure deals 1d10 damage per turn, a critical failure is death.",
+            "OutOfBreath": "{name} runs out of breath, falls unconscious and starts suffocating.",
+            "Suffocated": "{name} critically failed and dies of suffocation.",
+            "Weasel": "Flat check {value}: the {item} turns into a weasel as it's taken out of the bag! (Counteracting it turns it back; the GM can restore it.)",
+            "Devoured": "Flat check {value}: the bag devours the {item}.",
+            "DevourReach": "Flat check {value}: the {bag} tries to devour what reached in (GM's call).",
+            "RingsPrompt": "Which weapon is in the hand with the golden ring?"
         }
     }
 }

@@ -40,7 +40,15 @@ export function stripTags(html) {
 }
 
 export function rawDescription(item) {
-    return item?._source?.system?.description?.value ?? item?.system?.description?.value ?? "";
+    let s = item?._source?.system?.description?.value ?? item?.system?.description?.value ?? "";
+    // monster abilities are often "@Localize[PF2E.NPC.Abilities.Glossary.FrightfulPresence]": use the words
+    for (let i = 0; i < 3 && s.includes("@Localize["); i++) {
+        s = s.replace(/@Localize\[([^\]]+)\]/g, (_, key) => {
+            const v = globalThis.game?.i18n?.localize?.(key);
+            return v && v !== key ? v : "";
+        });
+    }
+    return s;
 }
 
 export function slugOf(item) {
@@ -98,6 +106,7 @@ export const CONDITION_IDS = {
     "off-guard": "AJh5ex99aV6VTggg", paralyzed: "6uEgoh53GbXuHpTF", petrified: "dTwPJuKgBQCMxixg", prone: "j91X7x0XSomq8d60",
     quickened: "nlCjDvLMf2EkV2dl", restrained: "VcDeM8A5oI6VqhbM", sickened: "fesd1n5eVhpCSS18", slowed: "xYTAsEpcJE1Ccni3",
     stunned: "dfCMdR4wnpbYNTix", stupefied: "e1XGnhKNSQIm5IXg", unconscious: "fBnFDH2MTzgFijKf", wounded: "Yl48xTdMh3aeQYL2",
+    concealed: "DmAIPqOBomZ7H95W", invisible: "zJxUflt9np0q4yML",
 };
 export const VALUED = ["clumsy", "doomed", "drained", "enfeebled", "frightened", "sickened", "slowed", "stunned", "stupefied", "wounded"];
 export const conditionUuid = (slug) => (CONDITION_IDS[slug] ? `Compendium.pf2e.conditionitems.Item.${CONDITION_IDS[slug]}` : null);

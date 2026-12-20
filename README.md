@@ -96,6 +96,127 @@ those rolls still apply. Spells and other cards don't use this tool: their saves
 `game.modules.get("nurochs-general-automations").api.openSecretRollDialog()`, or `requestSecretRoll({ statistic,
 action, dc, actors })` with actor UUIDs. Setting: "Request a secret roll (GM tool)".
 
+## Results from an ability's own text
+
+Abilities say what happens on each result. This module reads that text and applies it, so it works for anything
+written the system's way, from any book: no list to keep up to date.
+
+What it applies: conditions (timed with an effect when the text gives a time, "until the end of your next turn"
+following the right creature's turn), linked effects (with the roll, so effects that pick their bonus by result pick it
+themselves), bonuses and penalties ("a −2 status penalty to Perception checks and Will saves"), "off-guard to you"
+(only against the one who caused it, and "the next attack" only once), damage and persistent damage, healing and
+temporary HP, and pushes and pulls. "As failure, but…" builds on the failure. A changed result (a Hero Point reroll,
+the GM's Adjust) takes back what the old one did. A short line in chat says what was applied.
+
+What it leaves alone: spells (Spell Automation), kineticist impulses and Necromancer abilities (Class Automation),
+afflictions (they run their own stages), Grapple, Trip, Shove, Disarm, Escape, Treat Wounds and Battle Medicine (done
+above), and things about who sees whom (hidden, undetected). Choices the text leaves to you ("of your choice", "you
+can") and riders that depend on something ("if the target is…") stay on the card.
+
+### Skill actions and other checks against a target
+Demoralize, Feint, Bon Mot, Aid, Treat Poison, Treat Disease and every feat or action that rolls a check against
+someone: the target (or you, "You are off-guard…") gets what its result says. Aid's bonus is set by your result and
+rank. Setting: "Skill action results".
+
+### Saves against monster abilities and feats
+A Breath Weapon's frightened, a feat like Stunning Blows, a monster's "must succeed at a Fortitude save or become
+sickened 1": the saver gets what its result says. "Slowed as long as it's sickened" ends with the sickened. Setting:
+"Results of saves against abilities".
+
+### After a Strike hits
+- **Critical specialization:** the weapon group's effect (sword off-guard, spear clumsy, club pushed back, hammer
+  and flail prone unless a save, sling and firearm stunned unless a save…), or an alternate one a feat gives.
+- **Property runes and other notes:** Fearsome's frightened, Thundering's deafened, Frost's slowed, Brilliant's
+  blinded, Crushing's clumsy and enfeebled… A note that needs a save has the target roll it (players are asked).
+  Damage to armor and choices are left on the card.
+- **Monster Grab, Knockdown and Push:** after a monster's Strike that lists them hits, the GM is asked (or it's
+  rolled straight away, or off) and the monster attempts the Grapple, Trip or Shove with no multiple attack penalty;
+  the result is applied as above. Other abilities on the Strike apply their text.
+
+Settings: "Critical specialization and runes", "Monster Grab, Knockdown and Push".
+
+### Monster auras
+Frightful Presence, stenches, despair auras and every other aura with a save: a creature that enters the aura (or
+starts or ends its turn in it, as the text says) saves. Players are asked; NPCs are rolled. The result is applied, and
+"temporarily immune" is recorded so it isn't asked again until it runs out. By default only the monster's enemies are
+affected. Settings: "Monster auras with a save", "Monster auras affect".
+
+### Actions that give others an effect, and "choose one"
+- An action that links an effect for an ally or a target (Bless Ally, Taunt, an inspiration feat) puts it on the
+  creatures you target when you use it, or on you when the text says "you". Stances, Rage and other effects the system
+  puts on you are left to it.
+- "Choose one of the following" (Debilitating Strike's debilitations): you're asked which, and it's applied to your
+  target for the time the text gives.
+
+Setting: "Effects actions give others".
+
+### Talismans, oils and other consumables
+Using a talisman, oil, fulu, drug, gadget or other consumable gives its user the effects its text links (potions and
+elixirs can still be fed to a targeted ally). Setting: "Talismans, oils and other consumables".
+
+## Your own rules (rule editor)
+
+Configure Settings → **Open the rule editor**. Each rule says:
+
+- **When:** an ability is used; its check against a target, or a save against it, has a result (pick which); an
+  attack roll is made; a Strike hits or critically hits; a creature takes damage or is healed; a spell is cast; a
+  self-effect is used; an item or effect is added or removed; a creature with an item or effect starts or ends its turn.
+- **What it matches:** an ability, item, weapon or effect name, its slug or compendium UUID, or `trait:fire` for
+  anything with a trait (or `*` for anything). Separate several with `|`.
+- **Only if (optional):** a predicate (roll options) the user must have, such as `["feat:aura-of-courage"]`.
+- **Who:** the target, the user, the user's allies within a range, the whole party, or whoever made it.
+- **What happens:** written like ability text, and read the same way: "The target is frightened 1 for 1 round",
+  "takes 2d6 fire damage", "is pushed 10 feet", "gains a +1 status bonus to AC until the end of your next turn".
+  Or: give an effect (drop it in), run a macro, turn a roll option on or off, raise or lower an effect's badge, remove
+  an effect, or remove a condition.
+
+Rules can be turned on and off, edited and deleted from the same window, and exported and imported as a file.
+
+**Built-in rules.** Spell Automation and Class Automation add their own rules (Sanctuary, Mirror Image, Spirit Link,
+Aura of Courage, Shared Prey and the rest). They're listed in the same window under "Built-in rules", where each can be
+turned off.
+
+## More tools
+
+- **End effects when knocked out:** a creature that falls unconscious loses its stances, Rage, and any effect whose
+  text says it ends when you're knocked out.
+- **Blind rolls:** Configure Settings → **Choose blind rolls**. The checks you pick (Recall Knowledge, Sense Motive,
+  Seek, Lie…) are rolled blind, so only the GM sees the result. "Blind rolls: whose rolls" sets players, NPCs or both.
+- **Incapacitation:** as written, ignored, or only for one side ("Only protects player characters": an NPC with a
+  higher level doesn't get the better result against your party's incapacitation effects, but your characters do).
+  Two variants: "roll twice, keep the higher" in place of the better result, or that plus a critical failure becoming a
+  failure only while the creature is above half its Hit Points.
+- **More blind rolls:** every skill and Perception check (with skills to skip or to keep), and every roll by a token
+  hidden from players. "Hide private rolls" takes the GM's (or other players') private rolls out of players' chat.
+- **Demoralize without a shared language:** the −4 is applied (not with Intimidating Glare).
+- **Flat checks for your own conditions:** casting while stupefied (DC 5 + its value), an auditory spell while
+  deafened, a manipulate action while grabbed, a concentrate action under Synesthesia. A failure loses the spell or
+  action: nothing it does is applied (no area, no saves, no effects).
+- **Dehydrate:** water and plant creatures get a result one degree worse on its save.
+- **Spell auras (Bane, Malediction):** enemies who come into the aura save; one who failed loses the penalty while
+  it's outside and gets it back, without a new save, when it comes back. Sustaining the spell grows the aura 10 feet
+  and enemies inside who weren't affected save again.
+
+## Exploration and encounters
+
+- **Exploration activities as effects:** the activity a character picks on the party sheet shows on its token (Scout
+  and Follow the Expert use the system's own effects). Avoid Notice and Search can roll when chosen (secret by default).
+  They're cleared after resting, and optionally when an encounter starts.
+- **Last Stealth roll as initiative:** a creature that rolled Stealth in the last 10 minutes starts with that result.
+- **Open NPC sheets on their turns**, **shared party vision off during encounters**, **fast healing as time passes**
+  (outside encounters): each is a setting, off by default.
+- **Ping button** on chat cards, **where effects came from** (lines when you hover a token, with Alt or always), and
+  **heightened spells** marked on the character sheet: each user's own settings.
+
+## Items and odds and ends
+
+- **Critical specialization and runes, with choices:** shock (pick two creatures within 10 feet), axe (pick the
+  adjacent creature) and bow (pinned to a surface) ask who or whether.
+- **Holding breath and suffocating:** a Holding Breath effect counts down each round; at 0 the creature suffocates and
+  saves each turn as the rules say.
+- **Bag of Devouring and Bag of Weasels:** the flat check when something goes in or comes out.
+- **Doubling Rings:** the golden ring's weapon shares its potency and striking runes with the other one.
+
 ## Hero Points, rerolls and the GM's adjustments
 
 - **Hero Point button.** Check cards (attacks, saves, skill checks, Perception) get a **Hero Point** button for the
@@ -270,6 +391,39 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Potions and elixirs | on |
 | Request a secret roll (GM tool) | on |
 | Show the save DC to players | off |
+| Skill action results | on |
+| Results of saves against abilities | on |
+| Say what was applied | on |
+| Critical specialization and runes | on |
+| Monster Grab, Knockdown and Push | ask the GM |
+| Monster auras with a save | on |
+| Monster auras affect | its enemies |
+| Effects actions give others | on |
+| Talismans, oils and other consumables | on |
+| End effects when knocked out | on |
+| Incapacitation | as written |
+| Blind rolls: whose rolls | players' characters (none chosen until you pick them) |
+| Blind rolls: every skill and Perception check | off |
+| Rolls by hidden tokens are blind | off |
+| Hide the GM's private rolls / other players' private rolls | off |
+| Demoralize: no shared language | on |
+| Flat checks for your own conditions | on |
+| All spells are auditory | off |
+| Holding breath and suffocating | on |
+| Bag of Devouring and Bag of Weasels | on |
+| Doubling Rings | on |
+| Exploration activities as effects | on |
+| Roll exploration activities when chosen | off |
+| Exploration rolls are secret | on |
+| Clear exploration activities when an encounter starts | off |
+| Clear exploration activities after resting | on |
+| Last Stealth roll as initiative | off |
+| Open NPC sheets on their turns | off |
+| Shared party vision off during encounters | off |
+| Fast healing as time passes | off |
+| Ping button on chat cards (each user) | on |
+| Show where effects came from (each user) | with Alt |
+| Mark heightened spells (each user) | on |
 
 The save, area, Hero Point and each-turn settings were Spell Automation's before; they start at their defaults here.
 

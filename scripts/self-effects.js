@@ -81,6 +81,7 @@ export function selfEffectFor(message) {
     const run = (async () => {
         if (setting("enabled") === false || setting("selfEffects") === false) return null;
         if (message.flags?.pf2e?.context?.type !== "self-effect") return null;
+        if (message.flags?.[MOD]?.lost) return null; // a failed flat check lost the action
         return applySelfEffect(message);
     })().catch((err) => {
         warn("Self-effect", err);

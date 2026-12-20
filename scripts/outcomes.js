@@ -11,6 +11,8 @@ import { MOD, SPELL_MOD, CLASS_MOD, MARK, DEGREES, log, warn, isActiveGM, rawDes
 import * as Afflictions from "./afflictions.js";
 import * as Ongoing from "./ongoing.js";
 import * as Immunity from "./immunity.js";
+import * as Abilities from "./abilities.js";
+import { undoOutcome } from "./results.js";
 
 const seen = new Map();
 
@@ -47,7 +49,7 @@ export async function handleResult({ item, token, degree, dc, source, messageId,
             await undo(token, prev);
         }
     }
-    const entry = { degree, at: t0, messages: new Set([messageId]), created: [] };
+    const entry = { degree, at: t0, messages: new Set([messageId]), created: [], records: [] };
     seen.set(key, entry);
     const args = { item, token, degree, dc: dcFor(item, dc), source };
     for (const fn of [Afflictions.onInitialSave, Ongoing.onInitialSave, (a) => Immunity.onResult({ ...a, kind: "save" })]) {
@@ -58,9 +60,17 @@ export async function handleResult({ item, token, degree, dc, source, messageId,
             warn("Save result", err);
         }
     }
+    // What the ability's text says happens on this result
+    try {
+        const record = await Abilities.onSave({ ...args, messageId });
+        if (record) entry.records.push(record);
+    } catch (err) {
+        warn("Save result", err);
+    }
 }
 
 async function undo(token, prev) {
+    for (const record of prev.records ?? []) await undoOutcome(record);
     const actor = token.actor;
     const ids = prev.created.filter((id) => actor.items?.has?.(id) ?? actor.items?.get?.(id));
     if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids).catch((err) => log("Undo:", err?.message));

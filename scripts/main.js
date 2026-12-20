@@ -5,6 +5,7 @@
  * The save, target and area engine the other Nuroch modules use is in engine.js.
  */
 
+import { askOwner, asGM, rollSave } from "./util.js";
 import { MOD, Q_ASK, Q_GM, handleAsk, handleGM, setting, warn, isActiveGM } from "./util.js";
 import * as Outcomes from "./outcomes.js";
 import * as Afflictions from "./afflictions.js";
@@ -17,6 +18,16 @@ import * as FlatChecks from "./flat-checks.js";
 import * as Maneuvers from "./maneuvers.js";
 import * as Drinks from "./drinks.js";
 import * as SecretRolls from "./secret-rolls.js";
+import * as Abilities from "./abilities.js";
+import * as Results from "./results.js";
+import * as Strikes from "./strikes.js";
+import * as Auras from "./auras.js";
+import * as ActionEffects from "./action-effects.js";
+import * as Extras from "./extras.js";
+import * as Rules from "./rules.js";
+import * as Rolls from "./rolls.js";
+import * as Encounter from "./encounter.js";
+import * as Items from "./items.js";
 
 function registerSettings() {
     const reg = (key, data) =>
@@ -43,6 +54,47 @@ function registerSettings() {
     reg("maneuvers", { type: Boolean, default: true });
     reg("potions", { type: Boolean, default: true });
     reg("secretRolls", { type: Boolean, default: true });
+    reg("skillResults", { type: Boolean, default: true });
+    reg("abilityResults", { type: Boolean, default: true });
+    reg("announceResults", { type: Boolean, default: true });
+    reg("strikeNotes", { type: Boolean, default: true });
+    reg("monsterFollowUps", { type: String, default: "ask", choices: { ask: `${MOD}.Settings.monsterFollowUps.ask`, always: `${MOD}.Settings.monsterFollowUps.always`, off: `${MOD}.Settings.monsterFollowUps.off` } });
+    reg("monsterAuras", { type: Boolean, default: true });
+    reg("auraTargets", { type: String, default: "enemies", choices: { enemies: `${MOD}.Settings.auraTargets.enemies`, all: `${MOD}.Settings.auraTargets.all` } });
+    reg("actionEffects", { type: Boolean, default: true });
+    reg("otherConsumables", { type: Boolean, default: true });
+    reg("endOnKnockout", { type: Boolean, default: true });
+    reg("incapacitation", { type: String, default: "rules", choices: Object.fromEntries(["rules", "off", "players", "npcs", "rollTwice", "bloodied"].map((k) => [k, `${MOD}.Settings.incapacitation.${k}`])) });
+    reg("blindAllSkills", { type: Boolean, default: false });
+    reg("blindSkipSkills", { type: String, default: "" });
+    reg("blindOnlySkills", { type: String, default: "" });
+    reg("blindHiddenTokens", { type: Boolean, default: false });
+    reg("hidePrivateGM", { type: Boolean, default: false });
+    reg("hidePrivatePlayer", { type: Boolean, default: false });
+    reg("demoralizeLanguage", { type: Boolean, default: true });
+    reg("selfFlatChecks", { type: Boolean, default: true });
+    reg("allSpellsAuditory", { type: Boolean, default: false });
+    reg("breathing", { type: Boolean, default: true });
+    reg("cursedBags", { type: Boolean, default: true });
+    reg("doublingRings", { type: Boolean, default: true });
+    reg("explorationEffects", { type: Boolean, default: true });
+    reg("explorationRoll", { type: Boolean, default: false });
+    reg("explorationRollSecret", { type: Boolean, default: true });
+    reg("explorationClearOnCombat", { type: Boolean, default: false });
+    reg("explorationClearOnRest", { type: Boolean, default: true });
+    reg("stealthInitiative", { type: Boolean, default: false });
+    reg("openNpcSheets", { type: Boolean, default: false });
+    reg("partyVisionToggle", { type: Boolean, default: false });
+    reg("fastHealingTime", { type: Boolean, default: false });
+    reg("pingButton", { type: Boolean, default: true, scope: "client" });
+    reg("effectLines", { type: String, default: "alt", scope: "client", choices: { off: `${MOD}.Settings.effectLines.off`, alt: `${MOD}.Settings.effectLines.alt`, always: `${MOD}.Settings.effectLines.always` } });
+    reg("highlightHeightened", { type: Boolean, default: true, scope: "client" });
+    reg("blindWho", { type: String, default: "players", choices: { players: `${MOD}.Settings.blindWho.players`, npcs: `${MOD}.Settings.blindWho.npcs`, all: `${MOD}.Settings.blindWho.all` } });
+    reg("blindRolls", { type: String, default: "[]", config: false });
+    reg("customRules", { type: String, default: "[]", config: false });
+    reg("builtInRulesOff", { type: String, default: "[]", config: false });
+    game.settings.registerMenu(MOD, "blindRollsMenu", { name: `${MOD}.Settings.blindRollsMenu.name`, label: `${MOD}.Settings.blindRollsMenu.label`, hint: `${MOD}.Settings.blindRollsMenu.hint`, icon: "fa-solid fa-eye-slash", type: Rules.BlindRollsMenu, restricted: true });
+    game.settings.registerMenu(MOD, "rulesMenu", { name: `${MOD}.Settings.rulesMenu.name`, label: `${MOD}.Settings.rulesMenu.label`, hint: `${MOD}.Settings.rulesMenu.hint`, icon: "fa-solid fa-wand-magic-sparkles", type: Rules.RulesMenu, restricted: true });
     reg("secretLastDc", { type: Number, default: 20, config: false });
 }
 
@@ -66,6 +118,13 @@ Hooks.once("init", () => {
             afflictions: { list: Afflictions.afflictionsOn, levelOf: Afflictions.levelOf, reduceStage: Afflictions.reduceStage, cure: Afflictions.cure },
             maneuvers: { resolve: Maneuvers.resolve },
             requestSecretRoll: SecretRolls.requestSecretRoll,
+            results: { read: Results.readOutcome, apply: Results.applyOutcome, undo: Results.undoOutcome, handled: Abilities.handled },
+            rules: { register: Rules.register, run: Rules.run, list: Rules.rules },
+            ask: (actor, data, timeout) => askOwner(actor, data, timeout ?? 120_000),
+            applyAsGM: (data) => asGM({ action: "ngaApplyText", ...data }),
+            rollSave: (token, data) => rollSave(token, data),
+            auras: { start: Auras.startSpellAura, grow: Auras.growSpellAura },
+            announce: (record, data) => Results.announce(record, data),
             openSecretRollDialog: SecretRolls.openRequestDialog,
         };
     }
@@ -82,6 +141,12 @@ Hooks.on("getSceneControlButtons", (controls) => {
 Hooks.on("renderChatMessageHTML", (message, html) => {
     if (setting("enabled") === false) return;
     SecretRolls.onRender(message, html);
+    Rolls.onRender(message, html);
+    Encounter.onRenderMessage(message, html);
+});
+
+Hooks.once("setup", () => {
+    Rolls.install();
 });
 
 Hooks.once("ready", () => {
@@ -93,6 +158,8 @@ Hooks.once("ready", () => {
         Medicine.onPreCreate(message, userId);
         FlatChecks.onPreCreate(message, userId);
         Drinks.onPreCreate(message, userId);
+        Extras.onPreCreate(message, userId);
+        Extras.onPreCreateIncapacitation(message, userId);
     });
 
     Hooks.on("createChatMessage", async (message, _options, userId) => {
@@ -101,6 +168,7 @@ Hooks.once("ready", () => {
             FlatChecks.onCreateMine(message);
             await SelfEffects.selfEffectFor(message);
             await Medicine.onBattleMedicineCard(message).catch((err) => warn("Battle Medicine", err));
+            await ActionEffects.onCard(message).catch((err) => warn("Action effects", err));
         }
         if (!isActiveGM()) return;
         const run = async (fn, what) => {
@@ -118,6 +186,21 @@ Hooks.once("ready", () => {
         await run(Turns.onMessage, "Action tracker");
         await run(Maneuvers.onCheck, "Grapple, Trip, Shove, Disarm");
         await run(Maneuvers.onEscape, "Escape");
+        await run(Abilities.onCheck, "Skill action results");
+        await run(Strikes.onAttack, "Strike");
+        await run(Strikes.onDamage, "Strike notes");
+        await run(Rules.onDamageTaken, "Rules");
+        await run(Encounter.onCheck, "Stealth initiative");
+        await run(async (m) => {
+            const type = m.flags?.pf2e?.context?.type;
+            if (!["spell-cast", "self-effect"].includes(type) || !m.item || !m.actor) return;
+            const targets = (globalThis.NurochEngine?.targetsFor?.(m, m) ?? []).map((tk) => tk.document ?? tk).filter((d) => d?.actor);
+            const trigger = type === "spell-cast" ? "spellCast" : "selfEffect";
+            const self = m.actor;
+            const selfToken = m.token ?? null;
+            if (!targets.length) await Rules.run(trigger, { item: m.item, self, selfToken });
+            for (const [i, tk] of targets.entries()) await Rules.run(trigger, { item: m.item, self, selfToken, other: tk.actor, otherToken: tk, targetsOnly: i > 0 });
+        }, "Rules");
         await run(Drinks.onDrink, "Potions and elixirs");
     });
 
@@ -125,16 +208,22 @@ Hooks.once("ready", () => {
         if (!on() || !isActiveGM()) return;
         await Outcomes.onCard(message).catch((err) => warn("Card", err));
         await Maneuvers.onUpdate(message, changes).catch((err) => warn("Grapple, Trip, Shove, Disarm", err));
+        if (changes?.flags?.pf2e?.context?.outcome || changes?.rolls) await Abilities.onCheck(message, { changed: true }).catch((err) => warn("Skill action results", err));
     });
 
     // Action tracker: the count starts with the turn; the panel follows the encounter
     Hooks.on("pf2e.startTurn", (combatant) => {
         if (on()) Turns.onStartTurn(combatant);
+        if (on() && isActiveGM()) {
+            Auras.onTurn(combatant, "start").catch((err) => warn("Auras", err));
+            Rules.onTurn(combatant, "turnStart").catch((err) => warn("Rules", err));
+        }
     });
     Hooks.on("updateToken", (doc, changes, options) => {
         if (!on() || !isActiveGM()) return;
         Turns.onTokenMoved(doc, changes, options).catch((err) => warn("Action tracker", err));
         Maneuvers.onTokenMoved(doc, changes, options).catch((err) => warn("Grapple", err));
+        Auras.onTokenMoved(doc, changes, options).catch((err) => warn("Auras", err));
     });
     for (const hook of ["updateCombat", "updateCombatant", "deleteCombat", "createCombat", "combatStart", "canvasReady", "createItem", "deleteItem", "updateItem"]) {
         Hooks.on(hook, () => Turns.scheduleRender());
@@ -148,10 +237,56 @@ Hooks.once("ready", () => {
         if (!token) return;
         await Ongoing.onEndTurn(token).catch((err) => warn("End-of-turn saves", err));
         await Afflictions.tick(token).catch((err) => warn("Afflictions", err));
+        await Auras.onTurn(combatant, "end").catch((err) => warn("Auras", err));
+        await Items.onEndTurn(token).catch((err) => warn("Breathing", err));
+        await Rules.onTurn(combatant, "turnEnd").catch((err) => warn("Rules", err));
     });
+    Hooks.on("preUpdateItem", (item, changes, options) => {
+        if (foundry.utils.hasProperty(changes, "system.containerId")) options.ngaContainer = item.system?.containerId ?? null;
+    });
+    Hooks.on("updateItem", (item, changes, options) => {
+        if (!on() || !isActiveGM()) return;
+        Items.onItemMoved(item, changes, options?.ngaContainer ?? null).catch((err) => warn("Bags", err));
+        if (foundry.utils.hasProperty(changes, "system.equipped")) Items.syncDoublingRings(item.actor).catch((err) => warn("Doubling Rings", err));
+    });
+    Hooks.on("updateActor", (actor, changes) => {
+        if (on()) Encounter.onActorUpdate(actor, changes).catch((err) => warn("Exploration", err));
+    });
+    Hooks.on("pf2e.restForTheNight", (actor) => {
+        if (on()) Encounter.onRest(actor).catch((err) => warn("Exploration", err));
+    });
+    Hooks.on("combatStart", (combat) => {
+        if (on()) Encounter.onCombatStart(combat).catch((err) => warn("Encounter", err));
+    });
+    Hooks.on("deleteCombat", () => {
+        if (on()) Encounter.onCombatEnd().catch((err) => warn("Encounter", err));
+    });
+    Hooks.on("updateCombat", (combat, changes) => {
+        if (on() && ("turn" in changes || "round" in changes)) Encounter.onTurnChange(combat);
+    });
+    Hooks.on("hoverToken", (token, hovered) => {
+        if (on()) Encounter.onHoverToken(token, hovered);
+    });
+    Hooks.on("renderCharacterSheetPF2e", (sheet, html) => {
+        if (on()) Encounter.onRenderSheet(sheet, html);
+    });
+    Hooks.on("canvasReady", () => {
+        if (on() && isActiveGM()) Auras.seed(canvas.scene);
+    });
+    if (isActiveGM()) Auras.seed(canvas?.scene);
+    Hooks.on("createItem", (item) => {
+        if (!on() || !isActiveGM()) return;
+        Extras.onCondition(item).catch((err) => warn("Knocked out", err));
+        Rules.onItem(item, true).catch((err) => warn("Rules", err));
+    });
+    Hooks.on("deleteItem", (item) => {
+        if (on() && isActiveGM()) Rules.onItem(item, false).catch((err) => warn("Rules", err));
+    });
+    globalThis.NurochIncapacitation = (ctx, actor) => (on() ? Extras.withoutIncapacitation(ctx, actor) : null);
 
     // Time passing outside combat (or long intervals): afflictions of creatures not in an encounter
-    Hooks.on("updateWorldTime", async () => {
+    Hooks.on("updateWorldTime", async (_time, delta) => {
+        if (on()) Encounter.onTimePassed(delta).catch((err) => warn("Fast healing", err));
         if (!on() || !isActiveGM()) return;
         const inCombat = new Set((game.combat?.started ? game.combat.combatants?.contents ?? [...(game.combat.combatants ?? [])] : []).map((c) => c.tokenId));
         for (const scene of game.scenes ?? []) {
@@ -164,6 +299,7 @@ Hooks.once("ready", () => {
 
     Hooks.on("deleteItem", async (item) => {
         if (!on()) return;
+        if (isActiveGM()) await Results.onConditionGone(item).catch((err) => warn("Results", err));
         await Ongoing.onEffectDeleted(item).catch((err) => warn("End-of-turn saves", err));
     });
 

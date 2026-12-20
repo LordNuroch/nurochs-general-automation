@@ -422,4 +422,5 @@ export async function onEscape(message) {
     await announce(t("Maneuver.Escaped", { name: esc(message.token?.name ?? actor.name) }), actor);
 }
 
+export { pushDestination, moveTo, actsLaterThisRound, grappleEffects };
 export const _test = { pushDestination, RESULTS, applied, grappleEffects };

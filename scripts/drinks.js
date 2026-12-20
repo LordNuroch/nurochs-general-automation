@@ -9,7 +9,9 @@
 import { MOD, setting, t, warn, esc, isActiveGM, rawDescription, traitsOf, tokenOf, damageRollClass, healToken, addCompendiumEffect } from "./util.js";
 
 const KINDS = ["potion", "elixir"];
-const on = () => setting("enabled") !== false && setting("potions") !== false;
+/** Other things used up that only affect their user: talismans, oils, fulu, drugs, gadgets, foods and the like */
+const OTHER = ["talisman", "oil", "fulu", "drug", "gadget", "other", "toolkit", "catalyst"];
+const on = () => setting("enabled") !== false && (setting("potions") !== false || setting("otherConsumables") !== false);
 
 function docOf(uuid) {
     try {
@@ -42,12 +44,16 @@ export function onPreCreate(message, userId) {
     const item = message.item ?? docOf(message.flags?.pf2e?.origin?.uuid);
     if (!item || item.type !== "consumable") return;
     const traits = traitsOf(item);
-    if (!KINDS.some((k) => traits.includes(k)) || traits.includes("poison")) return;
+    const drinkable = KINDS.some((k) => traits.includes(k) || item.system?.category === k);
+    const other_ = !drinkable && OTHER.includes(item.system?.category ?? "") && setting("otherConsumables") !== false;
+    if ((!drinkable && !other_) || traits.includes("poison") || item.system?.category === "poison") return;
+    if (drinkable && setting("potions") === false) return;
     if (!isUseMessage(message, item)) return;
     const user = item.actor;
     const userToken = message.token ?? tokenOf(user);
     const targets = [...(game.user.targets ?? [])].map((tk) => tk.document).filter((d) => d?.actor);
-    const other = targets.length === 1 && targets[0].actor !== user ? targets[0] : null;
+    // a potion can be fed to the one creature targeted; a talisman, an oil or a food is for its user
+    const other = drinkable && targets.length === 1 && targets[0].actor !== user ? targets[0] : null;
     const drinker = other ?? userToken;
     if (!drinker) return;
     const rolled = (message.rolls ?? []).some((r) => r.kinds?.has?.("healing") || /healing/.test(r.formula ?? ""));
