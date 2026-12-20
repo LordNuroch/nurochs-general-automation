@@ -29,6 +29,7 @@ import * as Rolls from "./rolls.js";
 import * as Encounter from "./encounter.js";
 import * as Items from "./items.js";
 import * as DamageRows from "./damage-rows.js";
+import * as Terrain from "./terrain.js";
 
 function registerSettings() {
     const reg = (key, data) =>
@@ -61,7 +62,7 @@ function registerSettings() {
     reg("strikeNotes", { type: Boolean, default: true });
     reg("monsterFollowUps", { type: String, default: "ask", choices: { ask: `${MOD}.Settings.monsterFollowUps.ask`, always: `${MOD}.Settings.monsterFollowUps.always`, off: `${MOD}.Settings.monsterFollowUps.off` } });
     reg("monsterAuras", { type: Boolean, default: true });
-    reg("auraTargets", { type: String, default: "enemies", choices: { enemies: `${MOD}.Settings.auraTargets.enemies`, all: `${MOD}.Settings.auraTargets.all` } });
+    reg("auraTargets", { type: String, default: "text", choices: { text: `${MOD}.Settings.auraTargets.text`, enemies: `${MOD}.Settings.auraTargets.enemies`, all: `${MOD}.Settings.auraTargets.all` } });
     reg("actionEffects", { type: Boolean, default: true });
     reg("otherConsumables", { type: Boolean, default: true });
     reg("endOnKnockout", { type: Boolean, default: true });
@@ -87,8 +88,8 @@ function registerSettings() {
     reg("damageRows", { type: Boolean, default: true });
     reg("hideSystemDamageButtons", { type: Boolean, default: true });
     reg("damageTotal", { type: Boolean, default: true });
-    reg("autoApplyDamage", { type: String, default: "npc", choices: { off: `${MOD}.Settings.autoApplyDamage.off`, gm: `${MOD}.Settings.autoApplyDamage.gm`, npc: `${MOD}.Settings.autoApplyDamage.npc`, all: `${MOD}.Settings.autoApplyDamage.all` } });
-    reg("autoRollStrikeDamage", { type: String, default: "npc", choices: { off: `${MOD}.Settings.autoRollStrikeDamage.off`, npc: `${MOD}.Settings.autoRollStrikeDamage.npc`, npcAsk: `${MOD}.Settings.autoRollStrikeDamage.npcAsk`, notPc: `${MOD}.Settings.autoRollStrikeDamage.notPc`, all: `${MOD}.Settings.autoRollStrikeDamage.all` } });
+    reg("autoApplyDamage", { type: String, default: "all", choices: { off: `${MOD}.Settings.autoApplyDamage.off`, gm: `${MOD}.Settings.autoApplyDamage.gm`, npc: `${MOD}.Settings.autoApplyDamage.npc`, all: `${MOD}.Settings.autoApplyDamage.all` } });
+    reg("autoRollStrikeDamage", { type: String, default: "all", choices: { off: `${MOD}.Settings.autoRollStrikeDamage.off`, npc: `${MOD}.Settings.autoRollStrikeDamage.npc`, npcAsk: `${MOD}.Settings.autoRollStrikeDamage.npcAsk`, notPc: `${MOD}.Settings.autoRollStrikeDamage.notPc`, all: `${MOD}.Settings.autoRollStrikeDamage.all` } });
     reg("secretActionCards", { type: Boolean, default: true });
     reg("retargetButton", { type: Boolean, default: true });
     reg("itemSaveButton", { type: Boolean, default: true });
@@ -114,7 +115,12 @@ function registerSettings() {
     }
     reg("openNpcSheets", { type: Boolean, default: false });
     reg("partyVisionToggle", { type: Boolean, default: false });
-    reg("fastHealingTime", { type: Boolean, default: false });
+    reg("fastHealingTime", { type: Boolean, default: true });
+    reg("terrainHazards", { type: Boolean, default: true });
+    reg("terrainBalance", { type: Boolean, default: true });
+    reg("terrainIgnoreFromText", { type: Boolean, default: true });
+    reg("terrainFromAbilities", { type: Boolean, default: true });
+    reg("terrainMoveWarnings", { type: Boolean, default: true });
     reg("pingButton", { type: Boolean, default: true, scope: "client" });
     reg("effectLines", { type: String, default: "alt", scope: "client", choices: { off: `${MOD}.Settings.effectLines.off`, alt: `${MOD}.Settings.effectLines.alt`, always: `${MOD}.Settings.effectLines.always` } });
     reg("highlightHeightened", { type: Boolean, default: true, scope: "client" });
@@ -131,6 +137,11 @@ const on = () => !!setting("enabled");
 
 Hooks.once("init", () => {
     registerSettings();
+    try {
+        Terrain.registerBehaviors();
+    } catch (err) {
+        warn("Terrain behaviours", err);
+    }
     CONFIG.queries ??= {};
     CONFIG.queries[Q_ASK] = handleAsk;
     CONFIG.queries[Q_GM] = handleGM;
@@ -138,6 +149,7 @@ Hooks.once("init", () => {
     if (module) {
         module.api = {
             ...(module.api ?? {}),
+            terrain: Terrain.api,
             parseAffliction: Afflictions.parseAffliction,
             parseOngoing: Ongoing.parseOngoing,
             parseImmunities: Immunity.parseImmunities,
@@ -266,8 +278,36 @@ Hooks.once("ready", () => {
     Turns.scheduleRender();
 
     // The end of a creature's turn: its end-of-turn saves, and its afflictions' intervals
+    // Terrain: hazards and Balance as tokens move, turn starts and ends inside, abilities that ignore difficult terrain
+    Hooks.on("moveToken", (doc, movement, operation, user) => {
+        if (!on()) return;
+        Terrain.warnOnMove(doc, movement, user);
+        if (isActiveGM()) Terrain.onMoveToken(doc, movement, operation).catch((err) => warn("Terrain", err));
+    });
+    Hooks.on("pf2e.startTurn", (combatant) => {
+        if (!on() || !isActiveGM()) return;
+        Terrain.onStartTurnAreas(combatant).catch((err) => warn("Terrain", err));
+        Terrain.onTurn(combatant, "start").catch((err) => warn("Terrain", err));
+    });
+    Hooks.on("createRegion", (region) => {
+        if (on() && isActiveGM()) setTimeout(() => Terrain.onCreateRegion(region).catch((err) => warn("Terrain", err)), 200);
+    });
+    for (const hook of ["createItem", "updateItem", "deleteItem"]) {
+        Hooks.on(hook, (item) => {
+            if (on() && item?.actor) Terrain.scheduleMitigation(item.actor);
+        });
+    }
+    Hooks.on("createToken", (doc) => {
+        if (on() && doc?.actor) Terrain.scheduleMitigation(doc.actor);
+    });
+    Hooks.on("canvasReady", () => {
+        if (on()) Terrain.syncScene();
+    });
+    if (on()) Terrain.syncScene();
+
     Hooks.on("pf2e.endTurn", async (combatant) => {
         if (!on() || !isActiveGM()) return;
+        await Terrain.onTurn(combatant, "end").catch((err) => warn("Terrain", err));
         const token = combatant?.token ?? combatant?.actor?.getActiveTokens?.(false, true)?.[0];
         if (!token) return;
         await Ongoing.onEndTurn(token).catch((err) => warn("End-of-turn saves", err));

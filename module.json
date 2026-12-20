@@ -1,8 +1,8 @@
 {
     "id": "nurochs-general-automations",
     "title": "Nuroch's General Automations",
-    "description": "General PF2e automation and the shared engine for the other Nuroch modules: save prompts, NPC saves and the Saves list on cards, area placement, Hero Point rerolls and GM adjustments, Stunned/Frightened and persistent damage each turn, self-effects on use, afflictions, end-of-turn saves, Treat Wounds and Battle Medicine, and temporarily immune, plus an action tracker, concealed and hidden flat checks, Grapple/Trip/Shove/Disarm results, and potions and elixirs that go to whoever drinks them. Results read from each ability's own text (skill actions, saves against monster abilities and feats, critical specialization, runes, monster Grab/Knockdown/Push, monster auras with immunity, effects actions give others), per-target damage rows with automatic damage application and Strike damage on a hit, Set targets, public cards for secret actions with saves, saves added to items, talismans and oils, a rule editor with built-in rules from the other modules, blind and hidden rolls, incapacitation options, flat checks for your own conditions, exploration activities, stealth initiative, spell auras, holding breath, cursed bags, Doubling Rings and effects ending when knocked out.",
-    "version": "1.8.1",
+    "description": "General PF2e automation and the shared engine for the other Nuroch modules: save prompts, NPC saves and the Saves list on cards, area placement, Hero Point rerolls and GM adjustments, Stunned/Frightened and persistent damage each turn, self-effects on use, afflictions, end-of-turn saves, Treat Wounds and Battle Medicine, and temporarily immune, plus an action tracker, concealed and hidden flat checks, Grapple/Trip/Shove/Disarm results, and potions and elixirs that go to whoever drinks them. Results read from each ability's own text (skill actions, saves against monster abilities and feats, critical specialization, runes, monster Grab/Knockdown/Push, monster auras with immunity, effects actions give others), per-target damage rows with automatic damage application and Strike damage on a hit, Set targets, public cards for secret actions with saves, saves added to items, difficult and hazardous terrain, uneven ground and narrow surfaces, talismans and oils, a rule editor with built-in rules from the other modules, blind and hidden rolls, incapacitation options, flat checks for your own conditions, exploration activities, stealth initiative, spell auras, holding breath, cursed bags, Doubling Rings and effects ending when knocked out.",
+    "version": "1.9.0",
     "authors": [
         {
             "name": "Nuroch"
@@ -36,5 +36,11 @@
             "name": "English",
             "path": "lang/en.json"
         }
-    ]
+    ],
+    "documentTypes": {
+        "RegionBehavior": {
+            "terrain": {},
+            "balance": {}
+        }
+    }
 }

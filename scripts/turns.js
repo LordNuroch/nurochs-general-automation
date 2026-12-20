@@ -194,6 +194,8 @@ export async function onTokenMoved(doc, changes, options) {
 function movedFeet(doc, changes) {
     const movement = doc.movement ?? null;
     const passed = movement?.passed;
+    // The cost counts difficult terrain (5 extra feet a square, 10 for greater)
+    if (typeof passed?.cost === "number" && Number.isFinite(passed.cost) && passed.cost > 0) return passed.cost;
     if (typeof passed?.distance === "number" && passed.distance > 0) return passed.distance;
     const from = movement?.origin ?? null;
     if (!from) return 0;

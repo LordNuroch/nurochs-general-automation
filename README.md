@@ -87,10 +87,10 @@ What PF2e Target Helper did, built in. With these on, you don't need Target Help
   applied, whether by a button, by Spell Automation or automatically. Area damage shows the total once every row is
   applied. The system's own damage buttons are hidden while the rows are there.
   The GM and whoever rolled the damage can use the buttons; players' clicks are applied through the GM.
-- **Apply damage automatically:** off, only the GM's rolls, only to NPCs (the default), or everything. A basic save's
+- **Apply damage automatically:** off, only the GM's rolls, only to NPCs, or everything (the default). A basic save's
   result is waited for. Spells are applied by Spell Automation, so this leaves them alone. Shield Block (Reaction
   Prompter) still works on damage applied this way.
-- **Roll Strike damage on a hit:** for NPCs (the default), NPCs with players asked "Roll damage now?", anyone's Strike
+- **Roll Strike damage on a hit:** for everyone (the default), NPCs only, NPCs with players asked "Roll damage now?", anyone's Strike
   unless the target is a player character, everyone, or off.
   A critical hit rolls critical damage. A failed concealed or hidden flat check doesn't roll.
 - **Set targets:** damage cards and cards that ask for saves get a **Set targets** button for the GM and the card's
@@ -449,7 +449,7 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Critical specialization and runes | on |
 | Monster Grab, Knockdown and Push | ask the GM |
 | Monster auras with a save | on |
-| Monster auras affect | its enemies |
+| Monster auras affect | as the ability says (enemies, or every creature) |
 | Effects actions give others | on |
 | Talismans, oils and other consumables | on |
 | End effects when knocked out | on |
@@ -472,20 +472,25 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Last Stealth roll as initiative | off |
 | Open NPC sheets on their turns | off |
 | Shared party vision off during encounters | off |
-| Fast healing as time passes | off |
+| Fast healing as time passes | on |
 | Ping button on chat cards (each user) | on |
 | Show where effects came from (each user) | with Alt |
 | Mark heightened spells (each user) | on |
 | Damage rows on damage cards | on |
 | Hide the system's damage buttons when rows show | on |
 | Total for area damage | on |
-| Apply damage automatically | only to NPCs |
-| Roll Strike damage on a hit | NPCs' Strikes |
+| Apply damage automatically | everything |
+| Roll Strike damage on a hit | everyone's Strikes |
 | Secret actions with saves get a public card | on |
 | Set targets button | on |
 | Saving throw button on feat and ability sheets (GM) | on |
 | Roll player characters' saves automatically | off |
 | Players' saves also post a card | off |
+| Difficult and hazardous terrain regions | on |
+| Uneven ground and narrow surfaces | on |
+| Abilities that ignore difficult terrain | on |
+| Terrain from abilities' areas | on |
+| Movement warnings | on |
 
 The save, area, Hero Point and each-turn settings were Spell Automation's before; they start at their defaults here.
 
@@ -501,6 +506,47 @@ The save, area, Hero Point and each-turn settings were Spell Automation's before
 1. Put the contents of this folder at the top of the repository, with module.json at the root, not inside a subfolder. If GitHub's web upload skips the `.github` folder, create `.github/workflows/release.yml` with **Add file → Create new file** and paste the file's contents.
 2. Publish a release whose tag is the version, for example `v1.0.0`. The workflow fills in module.json's version, url, manifest and download, and attaches `module.json` and `module.zip` to the release.
 3. In Foundry (or the Forge's Bazaar → Install From Manifest), install with this manifest URL: `https://github.com/<you>/<repository>/releases/latest/download/module.json`
+
+## Terrain (1.9.0)
+
+The system already charges difficult terrain's extra movement on the ruler, with its own Difficult Terrain region
+behaviour. This adds the rest. Class features that ignore or create terrain are left for Class Automation.
+
+- **"Difficult or hazardous terrain" region behaviour.** Add it to any region (Region → Behaviours). You set:
+  - **Movement:** none, difficult or greater difficult terrain.
+  - **Who:** everyone, the creator's enemies, or everyone but the creator; on the ground, flying, or both.
+  - **Damage** (a formula and type) for each square moved into, each time it enters, or at the start or end of a turn
+    inside, with an optional save (basic or not, at a DC) and a limit of once per turn or round.
+
+  Damage is rolled and applied automatically, with a short card saying why. Players roll their own saves.
+- **"Uneven ground or narrow surface" region behaviour**, with a Balance DC (and a fall height for a narrow surface).
+  A creature moving on it rolls Acrobatics (players roll their own):
+  - Critical success: it moves freely for the rest of its turn.
+  - Success: the area is difficult terrain for it.
+  - Failure: the player picks "stay put" (the token goes back off the surface and the action is wasted) or "fall".
+  - Critical failure, or choosing to fall: it falls prone, takes half the fall height as bludgeoning damage from a
+    narrow surface, and its turn ends.
+
+  Creatures are off-guard while on it. Steady Balance removes the off-guard and turns a success into a critical
+  success. Flying creatures aren't affected.
+- **Abilities that ignore difficult terrain.** A creature with a feat, heritage, item, effect or NPC ability that
+  plainly says "you ignore difficult terrain" (or greater difficult terrain) gets the system's data for it, so the
+  ruler doesn't charge it extra. Text with conditions ("from trees", "in water", "until…", "when…") is left alone.
+- **Areas that become terrain.** When an ability's area is placed and its text says the area becomes difficult or
+  hazardous terrain (a monster's web, a breath that leaves fire), the area gets the behaviour with the right
+  damage, save and DC. It then lasts as long as the terrain does, such as "until the start of your next turn" or
+  "for 1 minute". Spells are done by Spell Automation.
+- **Movement warnings.** A Step into difficult terrain warns the mover. A move that costs more than the creature's
+  Speed gets a note. The action tracker now counts terrain cost, so 15 feet through difficult terrain at Speed 25
+  counts as two Strides.
+
+## Defaults
+
+Every automation starts on. Nothing is switched off by default because another module might do the same thing: if one
+does, turn ours (or theirs) off. What starts off is a choice about how your table plays (players roll their own saves,
+whether players see DCs, blind rolls, hidden private rolls), a variant or house rule (all spells auditory, stealth roll
+as initiative), or something that would happen at the wrong moment by the rules (rolling exploration activities as
+they're chosen, clearing them when an encounter starts).
 
 ## Interface
 

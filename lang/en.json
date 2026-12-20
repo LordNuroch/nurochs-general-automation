@@ -135,7 +135,8 @@
             },
             "auraTargets": {
                 "name": "Monster auras affect",
-                "hint": "Who a monster's aura with a save affects.",
+                "hint": "Who a monster's aura with a save affects. \"As the ability says\": enemies when its text says enemies (or foes), otherwise every creature in it.",
+                "text": "As the ability says",
                 "enemies": "Its enemies",
                 "all": "Every creature (as written)"
             },
@@ -248,7 +249,7 @@
             },
             "fastHealingTime": {
                 "name": "Fast healing as time passes",
-                "hint": "Outside encounters, fast healing and regeneration heal for each round of game time that passes."
+                "hint": "Outside encounters, fast healing and regeneration heal for each round of game time that passes (in encounters the system already does it each turn)."
             },
             "pingButton": {
                 "name": "Ping button on chat cards",
@@ -325,6 +326,26 @@
             "playerSaveCards": {
                 "name": "Players' saves also post a card",
                 "hint": "With all saves on one card, a player's save (rolled by them or by the GM) also posts a small card with the roll. NPCs' saves stay on the list only."
+            },
+            "terrainHazards": {
+                "name": "Difficult and hazardous terrain regions",
+                "hint": "The \"Difficult or hazardous terrain\" region behaviour: extra movement for the creatures it applies to, and damage for each square moved into, on entering, or at the start or end of a turn inside, with its save."
+            },
+            "terrainBalance": {
+                "name": "Uneven ground and narrow surfaces",
+                "hint": "The \"Uneven ground or narrow surface\" region behaviour: a Balance check (Acrobatics) when a creature moves on it, its results, and off-guard while on it."
+            },
+            "terrainIgnoreFromText": {
+                "name": "Abilities that ignore difficult terrain",
+                "hint": "Feats, heritages, items, effects and NPC abilities that say \"you ignore difficult terrain\" get the system's \"ignores difficult terrain\" data, so the ruler doesn't charge them extra. Class features are handled by Class Automation."
+            },
+            "terrainFromAbilities": {
+                "name": "Terrain from abilities' areas",
+                "hint": "An ability's area that becomes difficult or hazardous terrain (a monster's web, a breath that leaves fire) gets the terrain behaviour, and the area lasts as long as the terrain does. Spells are done by Spell Automation."
+            },
+            "terrainMoveWarnings": {
+                "name": "Movement warnings",
+                "hint": "The mover sees a warning when a Step would end in difficult terrain, and a note when one move costs more than the creature's Speed."
             }
         },
         "Degree": {
@@ -337,7 +358,9 @@
             "Title": "{name}: save",
             "Prompt": "<strong>{name}</strong> rolls a {save} save (DC {dc}) against {what}.",
             "Roll": "Roll",
-            "Later": "Not now"
+            "Later": "Not now",
+            "CheckTitle": "{name}: check",
+            "CheckPrompt": "<strong>{name}</strong> rolls {save} (DC {dc}) for {what}."
         },
         "Affliction": {
             "Name": "Affliction",
@@ -788,6 +811,121 @@
         "SecretAction": {
             "Someone": "Someone",
             "Used": "Someone used an action."
+        },
+        "Terrain": {
+            "TypeTerrain": "Difficult or hazardous terrain",
+            "TypeBalance": "Uneven ground or narrow surface",
+            "Hazardous": "Hazardous terrain",
+            "Uneven": "Uneven ground",
+            "Narrow": "Narrow surface",
+            "Title": "{name}: {target}",
+            "Why": {
+                "square": "{n} square(s) moved into",
+                "enter": "Entered the area",
+                "turnStart": "Started its turn here",
+                "turnEnd": "Ended its turn here"
+            },
+            "SaveResult": "Save: {result}",
+            "NoDamage": "No damage",
+            "Half": "Half damage",
+            "Double": "Double damage",
+            "BalanceLabel": "Balance on {name}",
+            "BalanceTitle": "{name}: Balance ({what})",
+            "BalanceCrit": "Critical success: moves up to its Speed this turn, without the extra cost.",
+            "BalanceSteady": "Steady Balance: the success counts as a critical success; moves up to its Speed this turn.",
+            "BalanceSuccess": "Success: moves on, treating it as difficult terrain.",
+            "BalanceFailTitle": "{name} loses balance",
+            "BalanceFailAsk": "<strong>{name}</strong> failed the Balance check. Stay where you are to keep your balance (the action is wasted), or fall?",
+            "Stay": "Stay put (action wasted)",
+            "Fall": "Fall",
+            "BalanceStay": "Failure: stays put to keep its balance; the action is wasted.",
+            "FellProne": "Falls prone.",
+            "FallDamage": "Falls {feet} feet: {n} bludgeoning damage.",
+            "TurnEnds": "Its turn ends.",
+            "BalancingEffect": "Balancing (off-guard)",
+            "StepWarning": "{name} can't Step into difficult terrain.",
+            "CostWarning": "{name}'s move costs {cost} feet, more than its Speed ({speed}): that's more than one Stride.",
+            "Ignores": "Ignores difficult terrain",
+            "IgnoresGreater": "Ignores difficult and greater difficult terrain",
+            "IgnoresFrom": "From: {list}.",
+            "Fields": {
+                "label": {
+                    "name": "Name in chat",
+                    "hint": "Shown on the damage and Balance cards. Empty: the behaviour's name."
+                },
+                "difficulty": {
+                    "name": "Movement",
+                    "none": "No extra cost",
+                    "difficult": "Difficult terrain",
+                    "greater": "Greater difficult terrain"
+                },
+                "movement": {
+                    "name": "Who moving how",
+                    "hint": "Ground: creatures walking, climbing or swimming (not flying). Flying: only flying creatures.",
+                    "ground": "On the ground",
+                    "flying": "Flying",
+                    "all": "Everyone"
+                },
+                "audience": {
+                    "name": "Affects",
+                    "hint": "Enemies of its creator, or everyone except its creator (set by the spell or ability that made it).",
+                    "all": "Every creature",
+                    "enemies": "The creator's enemies",
+                    "others": "Everyone but the creator"
+                },
+                "creator": {
+                    "name": "Creator",
+                    "hint": "The actor UUID of whoever made it (filled in automatically for spells and abilities)."
+                },
+                "damage": {
+                    "name": "Damage",
+                    "hint": "A formula such as 1d6 or 3; empty for no damage."
+                },
+                "damageType": {
+                    "name": "Damage type"
+                },
+                "onSquare": {
+                    "name": "For each square moved into"
+                },
+                "onEnter": {
+                    "name": "Each time it enters"
+                },
+                "onTurnStart": {
+                    "name": "Start of a turn inside"
+                },
+                "onTurnEnd": {
+                    "name": "End of a turn inside"
+                },
+                "save": {
+                    "name": "Save",
+                    "none": "None"
+                },
+                "dc": {
+                    "name": "Save DC"
+                },
+                "basic": {
+                    "name": "Basic save"
+                },
+                "once": {
+                    "name": "At most",
+                    "none": "No limit",
+                    "turn": "Once per turn",
+                    "round": "Once per round"
+                },
+                "kind": {
+                    "name": "Kind",
+                    "uneven": "Uneven ground",
+                    "narrow": "Narrow surface"
+                },
+                "balanceDc": {
+                    "name": "Balance DC",
+                    "hint": "Untrained 15 (tangled roots), trained 20 (wooden beam), expert 25 (loose gravel), master 30 (tightrope), legendary 40 (razor's edge): adjust for level."
+                },
+                "fallHeight": {
+                    "name": "Fall height (feet)",
+                    "hint": "For a narrow surface: how far a creature falls (half that in bludgeoning damage). 0: it falls prone only."
+                }
+            }
         }
     }
 }

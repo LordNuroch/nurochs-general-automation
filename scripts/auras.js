@@ -148,11 +148,17 @@ export async function growSpellAura(effect, by = 10) {
     inside.set(`${token.id}|${effect.id}`, now);
 }
 
-function affects(source, target, spell = false) {
+function affects(source, target, spell = false, item = null) {
     if (!target?.actor || target.actor === source.actor || target.hidden) return false;
     if (spell) return enemies(source, target);
     if ((target.actor.system?.attributes?.hp?.value ?? 1) <= 0 && target.actor.type !== "hazard") return false;
-    if (setting("auraTargets") === "all") return true;
+    const mode = setting("auraTargets");
+    if (mode === "all") return true;
+    if (mode === "text" && item) {
+        // As the ability says: "enemies" (or "foes") means enemies; otherwise every creature in the aura
+        const text = String(item.system?.description?.value ?? "").replace(/<[^>]+>/g, " ");
+        return /\b(?:enem(?:y|ies)|foes?|hostile creatures?)\b/i.test(text) ? enemies(source, target) : true;
+    }
     return enemies(source, target);
 }
 
@@ -181,7 +187,7 @@ export async function onTokenMoved(doc, changes) {
         const before = inside.get(key) ?? new Set();
         const now = new Set();
         for (const target of scene.tokens) {
-            if (!affects(entry.token, target, !!entry.aura.spell)) continue;
+            if (!affects(entry.token, target, !!entry.aura.spell, entry.item)) continue;
             if (distance(entry.token, target) <= entry.aura.radius) now.add(target.id);
         }
         inside.set(key, now);
@@ -206,7 +212,7 @@ export async function onTurn(combatant, which) {
     if (!target?.actor) return;
     for (const entry of aurasOn(target.parent)) {
         if (entry.aura.spell) continue;
-        if (!entry.aura.when[which] || !affects(entry.token, target)) continue;
+        if (!entry.aura.when[which] || !affects(entry.token, target, false, entry.item)) continue;
         if (distance(entry.token, target) > entry.aura.radius) continue;
         await trigger(entry, target, which).catch((err) => warn("Aura", err));
     }
@@ -217,7 +223,7 @@ export function seed(scene) {
     if (!scene) return;
     for (const entry of aurasOn(scene)) {
         const now = new Set();
-        for (const target of scene.tokens) if (affects(entry.token, target, !!entry.aura.spell) && distance(entry.token, target) <= entry.aura.radius) now.add(target.id);
+        for (const target of scene.tokens) if (affects(entry.token, target, !!entry.aura.spell, entry.item) && distance(entry.token, target) <= entry.aura.radius) now.add(target.id);
         inside.set(`${entry.token.id}|${entry.item.id}`, now);
     }
 }
