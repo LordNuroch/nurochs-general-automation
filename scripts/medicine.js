@@ -88,7 +88,7 @@ export async function onTreatWoundsCheck(message) {
         treated.push(tok);
     }
     if (!treated.length) return;
-    const state = { healer, tokens: treated, degree, dc, done: false, riskyDone: false };
+    const state = { healer, tokens: treated, degree, dc, done: false, riskyDone: false, author: message.author?.id ?? message.user?.id ?? null };
     pending.set(message.id, state);
     // rolls that arrived while we were asking who the patients are
     for (const early of earlyRolls.get(message.id) ?? []) await onTreatWoundsRoll(early);
@@ -157,19 +157,55 @@ async function finishTreatWounds(id) {
     } else await treatWith(state, roll.total, id);
 }
 
+/** Ask the healer: a full hour of treatment (double healing)? Mortal Healing: which patients haven't had divine healing today? */
+async function treatOptions(state) {
+    const { healer, tokens, degree } = state;
+    if (setting("treatWoundsOptions") === false || degree < 2) return { hour: false, mortal: new Set() };
+    const mortal = degree === 2 && hasFeat(healer, "mortal-healing");
+    const answer = state.author ? await askUser(state.author, { kind: "treatOptions", title: t("Medicine.OptionsTitle"), mortal, patients: tokens.map((tk) => ({ value: tk.uuid, label: tk.name })) }, 120_000) : null;
+    return { hour: !!answer?.hour, mortal: new Set(mortal ? answer?.mortal ?? [] : []) };
+}
+
+onAsk("treatOptions", async ({ title, mortal, patients }) => {
+    const rows = mortal ? `<p>${esc(t("Medicine.MortalAsk"))}</p>${patients.map((p, i) => `<label class="nga-check-row"><input type="checkbox" name="m${i}" value="${esc(p.value)}" checked> ${esc(p.label)}</label>`).join("")}` : "";
+    return foundry.applications.api.DialogV2.wait({
+        window: { title },
+        content: `<label class="nga-check-row"><input type="checkbox" name="hour"> ${esc(t("Medicine.HourAsk"))}</label>${rows}`,
+        buttons: [{
+            action: "ok",
+            label: t("Medicine.Treat"),
+            default: true,
+            callback: (_e, button) => ({ hour: !!button.form.querySelector('[name="hour"]')?.checked, mortal: [...button.form.querySelectorAll('input[name^="m"]:checked')].map((i) => i.value) }),
+        }],
+        rejectClose: false,
+    }).catch(() => null);
+});
+
 async function treatWith(state, amount, id) {
     const { healer, tokens, degree, dc } = state;
     const medic = hasFeat(healer, "medic-dedication") && degree >= 2 ? MEDIC_BONUS[dc] ?? 0 : 0;
+    const options = await treatOptions(state);
+    // Mortal Healing: a success counts as a critical success for these patients (two more dice)
+    let extra = 0;
+    if (options.mortal.size) {
+        const RollClass = damageRollClass();
+        const die = hasFeat(healer, "magic-hands") ? "d10" : "d8";
+        const more = RollClass ? await new RollClass(`{2${die}[healing]}`).evaluate() : null;
+        extra = more?.total ?? 0;
+    }
     const lines = [];
     for (const tok of tokens) {
-        const healed = await healToken(tok, amount + medic, ["action:treat-wounds"]);
+        let total = amount + medic + (options.mortal.has(tok.uuid) ? extra : 0);
+        if (options.hour) total *= 2;
+        const healed = await healToken(tok, total, ["action:treat-wounds"]);
         if (degree >= 2 && (tok.actor.itemTypes?.condition ?? []).some((c) => c.slug === "wounded")) {
             await tok.actor.decreaseCondition?.("wounded", { forceRemove: true });
             lines.push(t("Medicine.HealedWounded", { target: esc(tok.name), healed }));
         } else lines.push(t("Medicine.Healed", { target: esc(tok.name), healed }));
     }
     await immunize(state);
-    await note(`${t("Medicine.TreatWounds")} (${degreeLabel(degree)}): ${lines.join(", ")}${medic ? ` ${t("Medicine.MedicBonus", { n: medic })}` : ""}`, { actor: healer });
+    const extras = [medic ? t("Medicine.MedicBonus", { n: medic }) : "", options.mortal.size ? t("Medicine.MortalNote", { n: extra }) : "", options.hour ? t("Medicine.HourNote") : ""].filter(Boolean).join(" ");
+    await note(`${t("Medicine.TreatWounds")} (${degreeLabel(degree)}): ${lines.join(", ")}${extras ? ` ${extras}` : ""}`, { actor: healer });
     pending.delete(id);
 }
 

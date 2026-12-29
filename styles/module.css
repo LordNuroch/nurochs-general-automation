@@ -290,6 +290,7 @@
 .nga-chip-success { background: #dcefdf; color: #1c5e2b; border-color: #8fc29a; }
 .nga-chip-failure { background: #f6e0d8; color: #8a2c12; border-color: #d99a85; }
 .nga-chip-criticalFailure { background: #9e1c1c; color: #fff; }
+.nga-chip-neutral { background: var(--nga-row-bg, rgba(0,0,0,0.06)); color: var(--color-text-secondary, #4b4a44); border-color: rgba(0,0,0,0.2); }
 .nga-total { font-size: 1.25em; font-weight: 700; min-width: 1.6em; text-align: right; border-bottom: 2px dotted currentColor; line-height: 1.1; cursor: help; }
 
 /* One button size everywhere */
@@ -305,3 +306,21 @@
 
 /* Secret action stand-in */
 .nga-secret-card .nga-secret-used { color: var(--nga-muted); font-style: italic; margin: 0.3em 0 0; }
+
+/* ---------- Checkbox lists in dialogs (recovery, Sustain, cleanup, Treat Wounds) ---------- */
+.nga-checks { display: flex; flex-direction: column; gap: 0.35em; margin: 0.4em 0; }
+.nga-check-row { display: flex; align-items: flex-start; gap: 0.5em; line-height: 1.3; }
+.nga-check-row input { margin-top: 0.15em; flex: none; }
+.nga-checks .nga-muted { color: var(--color-text-secondary, #b5b3a4); font-size: 0.85em; }
+/* Assisted recovery on a persistent damage card */
+.nga-assist { margin-top: 0.4em; }
+.nga-assist-buttons { display: flex; flex-wrap: wrap; gap: 0.3em; }
+.nga-assist-buttons .nga-save-button { width: auto; padding: 0 0.6em; }
+
+/* ---------- Readied action on the Ready card ---------- */
+.nga-ready-foot { display: flex; align-items: center; gap: 0.5em; flex-wrap: wrap; margin-top: 0.3em; }
+.nga-ready-foot .nga-save-button { width: auto; padding: 0 0.6em; }
+
+/* ---------- A prompt whose choices stack (long labels stay readable) ---------- */
+.nga-prompt .form-footer { flex-direction: column; align-items: stretch; }
+.nga-prompt .form-footer button { width: 100%; }

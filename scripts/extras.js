@@ -27,9 +27,27 @@ export function endsOnKnockout(effect) {
 
 /** GM: a creature gained the unconscious condition */
 export async function onCondition(item) {
-    if (setting("enabled") === false || setting("endOnKnockout") === false || !isActiveGM()) return;
+    if (setting("enabled") === false || !isActiveGM()) return;
     if (item?.type !== "condition" || item.slug !== "unconscious") return;
     const actor = item.actor;
+    // Unconscious: you drop what you're holding
+    if (setting("dropOnKnockout") !== false) {
+        const held = [...(actor?.items ?? [])].filter((i) => i.isOfType?.("physical") && i.system?.equipped?.carryType === "held");
+        if (held.length) {
+            await actor.updateEmbeddedDocuments("Item", held.map((i) => ({ _id: i.id, "system.equipped.carryType": "dropped", "system.equipped.handsHeld": 0 }))).catch((err) => warn("Knocked out", err));
+            try {
+                await ChatMessage.create({
+                    speaker: ChatMessage.getSpeaker({ actor }),
+                    content: `<div class="nga-note"><p>${esc(t("Knockout.Dropped", { name: actor.name, items: held.map((i) => i.name).join(", ") }))}</p></div>`,
+                    whisper: game.users.filter((u) => u.isGM || actor.testUserPermission?.(u, "OWNER")).map((u) => u.id),
+                    flags: { [MOD]: { display: true } },
+                });
+            } catch {
+                /* no note */
+            }
+        }
+    }
+    if (setting("endOnKnockout") === false) return;
     const gone = (actor?.itemTypes?.effect ?? []).filter(endsOnKnockout);
     if (!gone.length) return;
     await actor.deleteEmbeddedDocuments("Item", gone.map((e) => e.id)).catch((err) => warn("Knocked out", err));

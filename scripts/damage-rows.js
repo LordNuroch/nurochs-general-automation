@@ -14,6 +14,7 @@
  * - Saving throw on an item: a GM button on feat and ability sheets adds a save to an item whose text has none.
  */
 
+import * as ClassGate from "./class-gate.js";
 import { MOD, SPELL_MOD, CLASS_MOD, setting, t, esc, warn, isActiveGM, asGM, onGM, isPlayerCreature } from "./util.js";
 
 const E = () => globalThis.NurochEngine;
@@ -394,6 +395,17 @@ export async function autoApply(message) {
     if (!isActiveGM() || !mode || mode === "off" || !isRowCard(message)) return;
     if (E()?.isSpellMessage(message) && game.modules.get(SPELL_MOD)?.active) return; // Spell Automation applies spells
     if (mode === "gm" && !message.author?.isGM) return;
+    if (ClassGate.inWindow(message.actor)) return; // a Strike of a class ability left to the table
+    // Class abilities: Class Automation applies the damage of those it automates (kineticist impulses…); the rest are
+    // left to the table. Either way, not here.
+    const source = groupFor(message)?.item ?? message.item;
+    for (const it of [message.item, source]) {
+        if (!it || !ClassGate.isClassAbility(it)) continue;
+        // Left to the table, or Class Automation applies it: not here. Automated without its own damage (Insta-Ballista): here.
+        if (ClassGate.leaveAlone(it) || ClassGate.classAppliesDamage(it, message)) return;
+    }
+    const opts = ctxOf(message)?.options ?? [];
+    if (opts.includes("action:elemental-blast") || opts.includes("item:trait:impulse")) return;
     const save = basicSave(message);
     for (const [list, isSplash] of [[rowTargets(message), false], [splashTargets(message), true]]) {
         for (const token of list) {
@@ -430,6 +442,7 @@ export async function onAttackRoll(message, userId) {
     const ctx = ctxOf(message);
     if (ctx?.type !== "attack-roll" || !["success", "criticalSuccess"].includes(ctx.outcome)) return;
     if (!["weapon", "melee"].includes(message.item?.type)) return;
+    if (ClassGate.inWindow(message.actor)) return; // a Strike of a class ability that isn't automated
     const npc = !message.actor?.hasPlayerOwner;
     if (mode === "npc" && !npc) return;
     if (mode === "notPc") {

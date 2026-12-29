@@ -190,7 +190,16 @@ function tokenOfSaveMessage(message) {
 }
 
 /** The save result of a target for this cast: system save messages first, then PF2e Toolbelt */
+/**
+ * The save a creature rolled for a card: { outcome, success (the same), messageId, … } or null.
+ * Both names are given: callers read either.
+ */
 function saveFor(group, token) {
+    const found = findSave(group, token);
+    return found ? { ...found, success: found.outcome } : null;
+}
+
+function findSave(group, token) {
     const { list, index } = messagesAround(group);
     const end = groupEnd(group, list, index);
     let found = null;
@@ -1358,6 +1367,14 @@ function areaOriginOf(message) {
     return { doc: { x: o.x, y: o.y, width: o.width ?? 1, height: o.height ?? 1, shape: o.shape ?? 0, _source: { shape: o.shape ?? 0 } }, burstRange: use.burstRange ?? null };
 }
 
+/** Class Automation asked to decide the area's shape first: wait for its answer (up to a minute) */
+async function areaShapeFor(message) {
+    const read = () => (game.messages?.get?.(message.id) ?? message)?.flags?.[CLASS_MOD] ?? {};
+    if (!read().areaPending) return null;
+    for (let i = 0; i < 120 && !read().areaShape; i++) await new Promise((r) => setTimeout(r, 500));
+    return read().areaShape ?? null;
+}
+
 async function placeAreaFor(message, { manual = false } = {}) {
     if (!manual && !setting("autoPlaceAreas")) return releaseArea(message);
     if (!manual && message?.flags?.[MOD]?.lost) return releaseArea(message);
@@ -1369,12 +1386,16 @@ async function placeAreaFor(message, { manual = false } = {}) {
     const spec = await chooseAreaSpec(message, item);
     if (!spec) return releaseArea(message);
     if (!manual && (canvas.scene?.regions ?? []).some((r) => r.flags?.pf2e?.messageId === message.id)) return;
-    const origin = areaOriginOf(message);
+    // Class Automation can reshape it (a bard's Directed Audience: a cone) or move where it spreads from (In Tune)
+    const shaped = await areaShapeFor(message);
+    const reshaped = shaped?.type ? { ...spec, type: shaped.type, distance: Number(shaped.distance) || spec.distance } : spec;
+    const shapedFrom = shaped?.from ? fromUuidQuiet(shaped.from) : null;
+    const origin = shapedFrom ? { doc: shapedFrom, burstRange: null } : areaOriginOf(message);
     const fromDoc = origin?.doc ?? casterDoc;
-    const placeSpec = origin && spec.type === "burst" && origin.burstRange !== null ? { ...spec, range: origin.burstRange } : spec;
+    const placeSpec = origin && reshaped.type === "burst" && origin.burstRange !== null ? { ...reshaped, range: origin.burstRange } : reshaped;
     const shape = await placeAreaInteractively(placeSpec, fromDoc, item.name);
     if (!shape) return releaseArea(message);
-    const region = await createAreaRegion({ shape, spec, message, item, actor });
+    const region = await createAreaRegion({ shape, spec: reshaped, message, item, actor });
     if (region) await targetCreaturesIn(shape, message, origin ? null : casterDoc);
     else await releaseArea(message);
 }

@@ -346,6 +346,58 @@
             "terrainMoveWarnings": {
                 "name": "Movement warnings",
                 "hint": "The mover sees a warning when a Step would end in difficult terrain, and a note when one move costs more than the creature's Speed."
+            },
+            "classGate": {
+                "name": "Leave class abilities that aren't automated alone",
+                "hint": "Class feats, class features and actions with a class trait are only automated when Class Automation automates them. Others aren't read for results, effects or Strike riders, and when one makes Strikes (Hunted Shot, Double Slice, finishers), that creature's Strikes aren't rolled or applied automatically until its turn ends or it takes another action. The system's own effect buttons still work."
+            },
+            "dropOnKnockout": {
+                "name": "Drop held items when knocked out",
+                "hint": "A creature that falls unconscious drops what it's holding, as the rules say (its owner and the GM get a note). On by default."
+            },
+            "recoveryChecks": {
+                "name": "Recovery checks",
+                "hint": "At the start of a dying creature's turn, its player is asked to roll the recovery check (NPCs roll on the GM's screen). The system applies the result. On by default."
+            },
+            "sustainCheck": {
+                "name": "Spells you didn't Sustain",
+                "hint": "At the end of a caster's turn, spell effects they're Sustaining that weren't Sustained this turn (the action tracker's Sustain) are listed, and the ones they untick are kept. On by default."
+            },
+            "encounterCleanup": {
+                "name": "Clean up after an encounter",
+                "hint": "When an encounter ends, the GM is asked whether to clear stances, effects that last rounds, raised shields and lasting areas. On by default."
+            },
+            "assistedRecovery": {
+                "name": "Assisted recovery from persistent damage",
+                "hint": "Persistent damage cards get buttons for an ally's help: an extra flat check (DC 15, or 10 for particularly appropriate help) or the help just ending it. On by default."
+            },
+            "treatWoundsOptions": {
+                "name": "Treat Wounds: full hour and Mortal Healing",
+                "hint": "After a successful Treat Wounds, the healer is asked whether they treated for a full hour (double healing) and, with Mortal Healing, which patients haven't had divine healing today. On by default."
+            },
+            "weaponSweep": {
+                "name": "Weapon traits: Sweep",
+                "hint": "In an encounter, a sweep weapon gets its +1 against a target you haven't attacked yet this turn, once you've attacked another one. On by default."
+            },
+            "weaponBackswing": {
+                "name": "Weapon traits: Backswing",
+                "hint": "In an encounter, a backswing weapon gets its +1 after a miss with it this turn. On by default."
+            },
+            "weaponForceful": {
+                "name": "Weapon traits: Forceful",
+                "hint": "In an encounter, a forceful weapon adds its damage bonus on the second attack with it this turn (+1 per die), and the third and later (+2 per die). On by default."
+            },
+            "weaponTwin": {
+                "name": "Weapon traits: Twin",
+                "hint": "In an encounter, a twin weapon adds +1 damage per die when you've already attacked this turn with another weapon of the same type. On by default."
+            },
+            "tenMinuteRest": {
+                "name": "Take 10 minutes (GM tool)",
+                "hint": "A button in the GM's token tools asks each party member what they do for 10 minutes (Treat Wounds, Refocus, Repair), carries it out, then moves the clock on 10 minutes. On by default."
+            },
+            "readiedActions": {
+                "name": "Readied actions",
+                "hint": "After Ready, the player says the trigger and the action. Their token shows it, the card gets a Use it now button (spending the reaction; a Strike is rolled), and it ends at the start of their next turn. On by default."
             }
         },
         "Degree": {
@@ -425,7 +477,12 @@
             "HealedWounded": "{target} regains {healed} HP and is no longer wounded",
             "Hurt": "{target} takes {damage} damage",
             "NoEffect": "no healing for {target}",
-            "MedicBonus": "(Medic Dedication: +{n} HP each)"
+            "MedicBonus": "(Medic Dedication: +{n} HP each)",
+            "OptionsTitle": "Treat Wounds",
+            "HourAsk": "Treated for a full hour (double the healing)",
+            "MortalAsk": "Mortal Healing: these patients haven't regained Hit Points from divine magic in the past day (their success counts as a critical success).",
+            "MortalNote": "Mortal Healing: +{n}.",
+            "HourNote": "A full hour: healing doubled."
         },
         "Prompt": {
             "Title": "{save} save",
@@ -646,7 +703,8 @@
             "Rider": "Strike rider"
         },
         "Knockout": {
-            "Ended": "{name} is knocked out: {effects} ended."
+            "Ended": "{name} is knocked out: {effects} ended.",
+            "Dropped": "{name} drops {items}."
         },
         "Incapacitation": {
             "Ignored": "Incapacitation not applied (setting): {from} → {to}"
@@ -925,6 +983,95 @@
                     "name": "Fall height (feet)",
                     "hint": "For a narrow surface: how far a creature falls (half that in bludgeoning damage). 0: it falls prone only."
                 }
+            }
+        },
+        "Care": {
+            "RecoveryTitle": "Recovery check: {name}",
+            "RecoveryAsk": "You're dying. Roll your recovery check (DC {dc}).",
+            "RecoveryRoll": "Roll recovery check",
+            "Later": "Later",
+            "SustainTitle": "Sustain: {name}",
+            "SustainAsk": "These weren't Sustained this turn, so they end. Untick any you did Sustain.",
+            "SustainEnd": "End the ticked ones",
+            "SustainKeep": "I Sustained them all",
+            "SustainEnded": "{name} stops Sustaining",
+            "CleanupTitle": "The encounter is over",
+            "CleanupAsk": "Clear what only lasts the fight?",
+            "CleanupGo": "Clear",
+            "CleanupKeep": "Keep everything",
+            "CleanupDone": "Cleared {n}.",
+            "Cleanup": {
+                "stances": "Stances ({n})",
+                "rounds": "Effects lasting rounds ({n})",
+                "shields": "Raised shields ({n})",
+                "areas": "Lasting areas ({n})"
+            },
+            "AssistTitle": "Someone helps?",
+            "AssistRoll": "Help (DC 15)",
+            "AssistRollHint": "An ally spends an action to help: an extra flat check",
+            "AssistGood": "Good help (DC 10)",
+            "AssistGoodHint": "Particularly appropriate help (like dousing the flames): an extra DC 10 flat check",
+            "AssistEnd": "Help ends it",
+            "AssistEndHint": "The help is so effective it simply ends the persistent damage (the GM decides)",
+            "AssistGone": "That persistent damage has already ended.",
+            "AssistEnded": "{helper}'s help ends {name} on {target}.",
+            "AssistFlavor": "{helper} helps with {name} (flat check DC {dc})",
+            "AssistSuccess": "it ends",
+            "AssistFailure": "it goes on"
+        },
+        "WeaponTraits": {
+            "Effect": "Weapon traits (this turn)",
+            "EffectText": "Bonuses from Sweep, Backswing, Forceful and Twin for the attacks already made this turn. Cleared when the turn changes.",
+            "Sweep": "Sweep",
+            "Backswing": "Backswing",
+            "Forceful": "Forceful",
+            "Twin": "Twin"
+        },
+        "Rest": {
+            "Tool": "Take 10 minutes",
+            "Title": "10 minutes pass",
+            "InCombat": "Not during an encounter.",
+            "NoOne": "No party members to ask.",
+            "Asking": "Asking {n} characters what they do for 10 minutes…",
+            "AskTitle": "10 minutes: {name}",
+            "Ask": "The party takes 10 minutes. What do you do?",
+            "TreatWounds": "Treat Wounds",
+            "Refocus": "Refocus",
+            "Repair": "Repair",
+            "Other": "Something else",
+            "DidTreat": "Treat Wounds",
+            "DidRefocus": "Refocus ({n}/{max} Focus Points)",
+            "DidRepair": "Repair",
+            "DidOther": "something else",
+            "NoAnswer": "no answer",
+            "Clock": "The clock moved on 10 minutes."
+        },
+        "Ready": {
+            "Title": "Ready: {name}",
+            "Trigger": "Trigger",
+            "TriggerHint": "When the ogre comes within reach…",
+            "Action": "Action",
+            "Detail": "Details",
+            "DetailHint": "With my longsword, at the ogre",
+            "Save": "Ready it",
+            "Skip": "Not now",
+            "Effect": "Readied: {what}",
+            "CardTitle": "Readied action",
+            "Waiting": "Readied",
+            "Used": "Used",
+            "Ended": "Ended",
+            "Use": "Use it now",
+            "NoReaction": "{name} has no reaction left this round.",
+            "Reaction": "Readied action",
+            "StrikeTitle": "Readied Strike",
+            "StrikeAsk": "Strike with which weapon?",
+            "UsedNote": "{name} uses their readied action: {what}.",
+            "Choice": {
+                "strike": "Strike",
+                "stride": "Stride",
+                "spell": "Cast a spell",
+                "shield": "Raise a Shield",
+                "other": "Something else"
             }
         }
     }

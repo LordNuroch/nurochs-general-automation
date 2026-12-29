@@ -15,6 +15,7 @@ import { MOD, DEGREES, setting, t, esc, isActiveGM, slugOf, traitsOf, tokenOf } 
 import * as Results from "./results.js";
 import * as Immunity from "./immunity.js";
 import * as Rules from "./rules.js";
+import * as ClassGate from "./class-gate.js";
 
 const on = (key) => setting("enabled") !== false && setting(key) !== false;
 
@@ -37,6 +38,7 @@ export function skipItem(item) {
     const slug = slugOf(item);
     if (SKIP.has(slug) || handledElsewhere.has(slug)) return true;
     if (item.type === "spell" || item.type === "weapon" || item.type === "melee") return true;
+    if (ClassGate.leaveAlone(item)) return true; // a class ability that isn't automated: left to the table
     const traits = traitsOf(item);
     if (traits.includes("impulse")) return true;
     // afflictions run their own stages

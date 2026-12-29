@@ -159,6 +159,16 @@ export async function onMessage(message) {
     await saveState(combatant, state);
 }
 
+/** GM: count a spell as Sustained this turn without an action (Effortless Concentration) */
+export async function markSustained(combatant, name) {
+    if (!combatant || !name) return false;
+    const state = liveState(combatant);
+    const key = `sustain:${name}`;
+    if (!state.done.includes(key)) state.done.push(key);
+    await saveState(combatant, state);
+    return true;
+}
+
 function speedOf(actor) {
     const speed = actor?.system?.attributes?.speed;
     return Number(speed?.total ?? speed?.value) || 25;

@@ -486,6 +486,7 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Saving throw button on feat and ability sheets (GM) | on |
 | Roll player characters' saves automatically | off |
 | Players' saves also post a card | off |
+| Leave class abilities that aren't automated alone | on |
 | Difficult and hazardous terrain regions | on |
 | Uneven ground and narrow surfaces | on |
 | Abilities that ignore difficult terrain | on |
@@ -498,7 +499,6 @@ The save, area, Hero Point and each-turn settings were Spell Automation's before
 
 - Text is read in English.
 - Unusual affliction stage effects (such as "can't reduce its sickened value below 1" or "rises as a ghoul") are shown in the effect's description and the chat note, not applied.
-- Mortal Healing's critical success and treating for a full hour to double Treat Wounds' healing are left to the table.
 - Immunity notes come after the roll; they don't stop the roll.
 
 ## Publishing on GitHub
@@ -506,6 +506,75 @@ The save, area, Hero Point and each-turn settings were Spell Automation's before
 1. Put the contents of this folder at the top of the repository, with module.json at the root, not inside a subfolder. If GitHub's web upload skips the `.github` folder, create `.github/workflows/release.yml` with **Add file → Create new file** and paste the file's contents.
 2. Publish a release whose tag is the version, for example `v1.0.0`. The workflow fills in module.json's version, url, manifest and download, and attaches `module.json` and `module.zip` to the release.
 3. In Foundry (or the Forge's Bazaar → Install From Manifest), install with this manifest URL: `https://github.com/<you>/<repository>/releases/latest/download/module.json`
+
+## Fixes and shared pieces (1.12.1)
+
+- **Save results read by the other modules:** the save engine now gives a creature's result under both names the
+  other modules read. Before this, Class Automation's commander tactic and fighter feat saves, and Reaction Prompter's
+  Desperate Revival, waited on their saves forever in a live game and never applied their results.
+- **Area shapes from Class Automation:** a bard's Directed Audience (a cone), In Tune (spreading from an ally) and
+  Chorus Companion are asked for before the area is placed, and the area goes there.
+- **Free Sustains:** Effortless Concentration marks a spell as Sustained this turn, so the end-of-turn reminder doesn't
+  ask about it.
+- **Take 10 minutes:** a bard with Inspirational Focus refills the whole focus pool when they Refocus.
+
+## Weapon traits, resting and readied actions (1.12.0)
+
+- **Weapon traits:** in an encounter, attacks made this turn are counted for each creature, and a hidden effect
+  ("Weapon traits (this turn)") gives what the traits say. It's cleared when the turn changes.
+  - **Sweep:** +1 circumstance to attack a target you haven't attacked yet this turn, once you've attacked someone.
+  - **Backswing:** +1 circumstance with that weapon after you missed with it this turn.
+  - **Forceful:** +1 damage per weapon die on the second attack with it this turn, +2 per die on the third and later.
+  - **Twin:** +1 damage per weapon die when you've already attacked this turn with another weapon of the same type.
+- **Take 10 minutes (GM tool):** a mug button in the GM's token tools. Each party member's player is asked what they do
+  (Treat Wounds, Refocus, Repair or something else). Treat Wounds and Repair open the system's own action; Refocus
+  regains a Focus Point. Then the clock moves on 10 minutes and a summary card is posted. Not during an encounter.
+- **Readied actions:** after using Ready, the player says the trigger and the action (Strike, Stride, cast a spell,
+  Raise a Shield or something else). Their token gets a "Readied: …" effect, and the Ready card gets a **Use it now**
+  button for them and the GM. Using it spends their reaction; a Strike asks which weapon and rolls it with no multiple
+  attack penalty; Raise a Shield raises it. It ends at the start of their next turn. With Reaction Prompter, using the
+  reaction on anything else loses the readied action.
+
+Settings: **Weapon traits: Sweep**, **Backswing**, **Forceful**, **Twin**, **Take 10 minutes (GM tool)**, **Readied
+actions** (all on).
+
+## Between the big moments (1.11.0)
+
+- **Recovery checks:** at the start of a dying creature's turn, its player is asked to roll the recovery check (DC 10 +
+  dying). The system applies the result. NPCs roll on the GM's screen.
+- **Spells you didn't Sustain:** at the end of a caster's turn, spell effects they're Sustaining that weren't Sustained
+  this turn (the action tracker's Sustain, or the Sustain action) are listed. They end, except the ones the caster
+  unticks. A spell cast this turn isn't asked about. Lasting areas already ended on their own.
+- **Knocked out:** a creature that falls unconscious drops what it's holding, as the rules say; its owner and the GM get
+  a note.
+- **Encounter cleanup:** when an encounter ends, the GM is asked whether to clear stances, effects that last rounds,
+  raised shields and lasting areas, each with its own tick box.
+- **Assisted recovery:** persistent damage cards get **Help (DC 15)**, **Good help (DC 10)** and **Help ends it**
+  buttons, for an ally who spends an action helping.
+- **Treat Wounds:** after a success, the healer is asked whether they treated for a full hour (the healing is doubled)
+  and, with Mortal Healing, which patients haven't regained Hit Points from divine magic today (their success counts as
+  a critical success).
+
+Settings: **Recovery checks**, **Spells you didn't Sustain**, **Drop held items when knocked out**, **Clean up after an
+encounter**, **Assisted recovery from persistent damage**, **Treat Wounds: full hour and Mortal Healing** (all on).
+
+## Class abilities that aren't automated (1.10.0)
+
+Class feats, class features and actions with a class trait are only automated when Class Automation automates them.
+That currently covers the kineticist and necromancer, plus the class features listed in its README. Everything else
+is left to the system and the table:
+
+- Its text isn't read for results, effects, choices or Strike riders.
+- When it makes Strikes (Hunted Shot, Double Slice, Flurry of Blows, finishers…), that creature's Strikes aren't rolled
+  or applied automatically. This lasts until its turn ends, it takes another action, or a minute passes, so the
+  ability's own rules (Hunted Shot's combined damage, say) can be followed by hand. The damage rows are still there
+  to apply it.
+
+Damage from a class ability is applied by General Automations unless Class Automation applies it itself (it says which:
+impulses with saves or attacks, the necromancer's abilities, Cry Havoc…), so nothing is applied twice and nothing is
+missed (Insta-Ballista's Strike, Rouse the Forest's Fury's trees). Class Automation can also hold a creature's Strikes for a moment (Executioner's Volley, or while a commander decides on
+Defensive Swap), so their damage isn't applied automatically. Rules from the rule editor and the other modules' built-in rules still run, and the system's own effect button on a
+card is still pressed for you. Setting: "Leave class abilities that aren't automated alone" (on).
 
 ## Terrain (1.9.0)
 

@@ -91,6 +91,8 @@ export function onPreCreate(message, userId) {
     }
 }
 
+const IGNORES_CONCEALED = ["incredible-aim", "incredible-ricochet", "ignore-concealed", "ignores-concealed", "ignore-concealment"];
+
 function checkTargetedRoll(message, ctx) {
     const targetUuid = ctx.target?.token ?? null;
     const target = uuidActor(targetUuid) ?? uuidActor(ctx.target?.actor);
@@ -102,7 +104,9 @@ function checkTargetedRoll(message, ctx) {
         if (prev && Date.now() - prev.at < 120_000) markFailed(message, ctx, { ...prev.check, again: true });
         return;
     }
-    const { dc, reason } = flatCheckFor(attacker, target);
+    let { dc, reason } = flatCheckFor(attacker, target);
+    // Abilities that ignore the target's concealment (Incredible Aim, Incredible Ricochet…) skip a concealed check
+    if (reason === "concealed" && (ctx.options ?? []).some((o) => IGNORES_CONCEALED.includes(o))) dc = 0;
     if (!dc) return;
     const { value, roll } = rollD20();
     const check = { dc, reason, value, passed: value >= dc, targetName: message.target?.token?.name ?? target.name };

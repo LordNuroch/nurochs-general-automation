@@ -14,6 +14,7 @@ import { MOD, setting, t, warn, esc, isActiveGM, asGM, onGM, tokenOf, slugOf } f
 import * as Results from "./results.js";
 import { skipItem } from "./abilities.js";
 import * as Rules from "./rules.js";
+import * as ClassGate from "./class-gate.js";
 
 const on = () => setting("enabled") !== false && setting("actionEffects") !== false;
 const handled = new Set();
@@ -70,6 +71,7 @@ export async function onCard(message) {
         await asGM({ action: "ngaRulesUsed", item: item.uuid, actor: (message.actor ?? item.actor)?.uuid, token: message.token?.uuid ?? null, targets: ownTargets }).catch(() => null);
     }
     if (!on() || !["action", "feat"].includes(item.type) || skipItem(item)) return;
+    if (ClassGate.leaveAlone(item)) return; // a class ability that isn't automated: left to the table
     if (item.system?.actionType?.value === "reaction") return;
     // "Make a Strike. If you hit…": remembered for the Strike that follows
     const rider = strikeRiderOf(item);

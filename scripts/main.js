@@ -24,12 +24,17 @@ import * as Strikes from "./strikes.js";
 import * as Auras from "./auras.js";
 import * as ActionEffects from "./action-effects.js";
 import * as Extras from "./extras.js";
+import * as Care from "./care.js";
+import * as WeaponTraits from "./weapon-traits.js";
+import * as Rest from "./rest.js";
+import * as Ready from "./ready.js";
 import * as Rules from "./rules.js";
 import * as Rolls from "./rolls.js";
 import * as Encounter from "./encounter.js";
 import * as Items from "./items.js";
 import * as DamageRows from "./damage-rows.js";
 import * as Terrain from "./terrain.js";
+import * as ClassGate from "./class-gate.js";
 
 function registerSettings() {
     const reg = (key, data) =>
@@ -44,6 +49,7 @@ function registerSettings() {
     reg("afflictions", { type: Boolean, default: true });
     reg("ongoingSaves", { type: Boolean, default: true });
     reg("treatWounds", { type: Boolean, default: true });
+    reg("treatWoundsOptions", { type: Boolean, default: true });
     reg("battleMedicine", { type: Boolean, default: true });
     reg("immunities", { type: Boolean, default: true });
     reg("privateNpcSaves", { type: Boolean, default: true });
@@ -66,6 +72,17 @@ function registerSettings() {
     reg("actionEffects", { type: Boolean, default: true });
     reg("otherConsumables", { type: Boolean, default: true });
     reg("endOnKnockout", { type: Boolean, default: true });
+    reg("dropOnKnockout", { type: Boolean, default: true });
+    reg("recoveryChecks", { type: Boolean, default: true });
+    reg("sustainCheck", { type: Boolean, default: true });
+    reg("encounterCleanup", { type: Boolean, default: true });
+    reg("assistedRecovery", { type: Boolean, default: true });
+    reg("weaponSweep", { type: Boolean, default: true });
+    reg("weaponBackswing", { type: Boolean, default: true });
+    reg("weaponForceful", { type: Boolean, default: true });
+    reg("weaponTwin", { type: Boolean, default: true });
+    reg("tenMinuteRest", { type: Boolean, default: true });
+    reg("readiedActions", { type: Boolean, default: true });
     reg("incapacitation", { type: String, default: "rules", choices: Object.fromEntries(["rules", "off", "players", "npcs", "rollTwice", "bloodied"].map((k) => [k, `${MOD}.Settings.incapacitation.${k}`])) });
     reg("blindAllSkills", { type: Boolean, default: false });
     reg("blindSkipSkills", { type: String, default: "" });
@@ -116,6 +133,7 @@ function registerSettings() {
     reg("openNpcSheets", { type: Boolean, default: false });
     reg("partyVisionToggle", { type: Boolean, default: false });
     reg("fastHealingTime", { type: Boolean, default: true });
+    reg("classGate", { type: Boolean, default: true });
     reg("terrainHazards", { type: Boolean, default: true });
     reg("terrainBalance", { type: Boolean, default: true });
     reg("terrainIgnoreFromText", { type: Boolean, default: true });
@@ -150,6 +168,7 @@ Hooks.once("init", () => {
         module.api = {
             ...(module.api ?? {}),
             terrain: Terrain.api,
+            classes: { automated: ClassGate.automated, automatedClass: ClassGate.automatedClass, leaveAlone: ClassGate.leaveAlone, isClassAbility: ClassGate.isClassAbility, hold: ClassGate.hold, release: ClassGate.release, appliesDamage: ClassGate.appliesDamage, appliesDamageIf: ClassGate.appliesDamageIf, classAppliesDamage: ClassGate.classAppliesDamage },
             parseAffliction: Afflictions.parseAffliction,
             parseOngoing: Ongoing.parseOngoing,
             parseImmunities: Immunity.parseImmunities,
@@ -160,6 +179,7 @@ Hooks.once("init", () => {
             maneuvers: { resolve: Maneuvers.resolve },
             requestSecretRoll: SecretRolls.requestSecretRoll,
             results: { read: Results.readOutcome, apply: Results.applyOutcome, undo: Results.undoOutcome, handled: Abilities.handled },
+            damage: { autoApply: DamageRows.autoApply },
             rules: { register: Rules.register, run: Rules.run, list: Rules.rules },
             ask: (actor, data, timeout) => askOwner(actor, data, timeout ?? 120_000),
             applyAsGM: (data) => asGM({ action: "ngaApplyText", ...data }),
@@ -167,6 +187,8 @@ Hooks.once("init", () => {
             auras: { start: Auras.startSpellAura, grow: Auras.growSpellAura },
             announce: (record, data) => Results.announce(record, data),
             openSecretRollDialog: SecretRolls.openRequestDialog,
+            takeTenMinutes: Rest.takeTenMinutes,
+            turns: { markSustained: Turns.markSustained, sustainReminders: Turns.sustainReminders },
         };
     }
 });
@@ -175,6 +197,7 @@ Hooks.once("init", () => {
 Hooks.on("getSceneControlButtons", (controls) => {
     try {
         SecretRolls.onSceneControls(controls);
+        Rest.onSceneControls(controls);
     } catch (err) {
         console.warn("Nuroch's General Automations | secret roll tool", err);
     }
@@ -185,6 +208,8 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
     Rolls.onRender(message, html);
     Encounter.onRenderMessage(message, html);
     DamageRows.onRender(message, html);
+    Care.onRender(message, html);
+    if (on()) Ready.onRender(message, html);
 });
 Hooks.on("getFeatSheetPF2eHeaderButtons", (app, buttons) => DamageRows.onSheetHeaderButtons(app, buttons));
 Hooks.on("getAbilitySheetPF2eHeaderButtons", (app, buttons) => DamageRows.onSheetHeaderButtons(app, buttons));
@@ -209,11 +234,13 @@ Hooks.once("ready", () => {
 
     Hooks.on("createChatMessage", async (message, _options, userId) => {
         if (!on()) return;
+        ClassGate.onCard(message);
         if (userId === game.user.id) {
             FlatChecks.onCreateMine(message);
             await SelfEffects.selfEffectFor(message);
             await Medicine.onBattleMedicineCard(message).catch((err) => warn("Battle Medicine", err));
             await ActionEffects.onCard(message).catch((err) => warn("Action effects", err));
+            await Ready.onReadyCard(message).catch((err) => warn("Ready", err));
         }
         DamageRows.onCreate(message, userId).catch((err) => warn("Damage rows", err));
         if (!isActiveGM()) return;
@@ -234,6 +261,7 @@ Hooks.once("ready", () => {
         await run(Maneuvers.onEscape, "Escape");
         await run(Abilities.onCheck, "Skill action results");
         await run(Strikes.onAttack, "Strike");
+        await run(WeaponTraits.onAttack, "Weapon traits");
         await run(Strikes.onDamage, "Strike notes");
         await run(Rules.onDamageTaken, "Rules");
         await run(Encounter.onCheck, "Stealth initiative");
@@ -286,6 +314,7 @@ Hooks.once("ready", () => {
     });
     Hooks.on("pf2e.startTurn", (combatant) => {
         if (!on() || !isActiveGM()) return;
+        Care.onStartTurn(combatant).catch((err) => warn("Recovery check", err));
         Terrain.onStartTurnAreas(combatant).catch((err) => warn("Terrain", err));
         Terrain.onTurn(combatant, "start").catch((err) => warn("Terrain", err));
     });
@@ -305,6 +334,7 @@ Hooks.once("ready", () => {
     });
     if (on()) Terrain.syncScene();
 
+    Hooks.on("pf2e.endTurn", (combatant) => ClassGate.endWindow(combatant?.actor));
     Hooks.on("pf2e.endTurn", async (combatant) => {
         if (!on() || !isActiveGM()) return;
         await Terrain.onTurn(combatant, "end").catch((err) => warn("Terrain", err));
@@ -315,6 +345,7 @@ Hooks.once("ready", () => {
         await Auras.onTurn(combatant, "end").catch((err) => warn("Auras", err));
         await Items.onEndTurn(token).catch((err) => warn("Breathing", err));
         await Rules.onTurn(combatant, "turnEnd").catch((err) => warn("Rules", err));
+        Care.onEndTurn(combatant).catch((err) => warn("Sustain", err));
     });
     Hooks.on("preUpdateItem", (item, changes, options) => {
         if (foundry.utils.hasProperty(changes, "system.containerId")) options.ngaContainer = item.system?.containerId ?? null;
@@ -333,11 +364,17 @@ Hooks.once("ready", () => {
     Hooks.on("combatStart", (combat) => {
         if (on()) Encounter.onCombatStart(combat).catch((err) => warn("Encounter", err));
     });
-    Hooks.on("deleteCombat", () => {
-        if (on()) Encounter.onCombatEnd().catch((err) => warn("Encounter", err));
+    Hooks.on("deleteCombat", (combat) => {
+        if (!on()) return;
+        Encounter.onCombatEnd().catch((err) => warn("Encounter", err));
+        Care.onCombatEnd(combat).catch((err) => warn("Encounter cleanup", err));
+        WeaponTraits.clearAll(combat).catch((err) => warn("Weapon traits", err));
     });
     Hooks.on("updateCombat", (combat, changes) => {
-        if (on() && ("turn" in changes || "round" in changes)) Encounter.onTurnChange(combat);
+        if (on() && ("turn" in changes || "round" in changes)) {
+            Encounter.onTurnChange(combat);
+            WeaponTraits.clearAll(combat).catch((err) => warn("Weapon traits", err));
+        }
     });
     Hooks.on("hoverToken", (token, hovered) => {
         if (on()) Encounter.onHoverToken(token, hovered);
