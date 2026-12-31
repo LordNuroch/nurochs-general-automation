@@ -28,6 +28,7 @@ import * as Care from "./care.js";
 import * as WeaponTraits from "./weapon-traits.js";
 import * as Rest from "./rest.js";
 import * as Ready from "./ready.js";
+import * as PerCharacter from "./per-character.js";
 import * as Rules from "./rules.js";
 import * as Rolls from "./rolls.js";
 import * as Encounter from "./encounter.js";
@@ -146,6 +147,7 @@ function registerSettings() {
     reg("blindRolls", { type: String, default: "[]", config: false });
     reg("customRules", { type: String, default: "[]", config: false });
     reg("builtInRulesOff", { type: String, default: "[]", config: false });
+    game.settings.registerMenu(MOD, "perCharacterMenu", { name: `${MOD}.Settings.perCharacterMenu.name`, label: `${MOD}.Settings.perCharacterMenu.label`, hint: `${MOD}.Settings.perCharacterMenu.hint`, icon: "fa-solid fa-user-gear", type: PerCharacter.PerCharacterMenu, restricted: true });
     game.settings.registerMenu(MOD, "blindRollsMenu", { name: `${MOD}.Settings.blindRollsMenu.name`, label: `${MOD}.Settings.blindRollsMenu.label`, hint: `${MOD}.Settings.blindRollsMenu.hint`, icon: "fa-solid fa-eye-slash", type: Rules.BlindRollsMenu, restricted: true });
     game.settings.registerMenu(MOD, "rulesMenu", { name: `${MOD}.Settings.rulesMenu.name`, label: `${MOD}.Settings.rulesMenu.label`, hint: `${MOD}.Settings.rulesMenu.hint`, icon: "fa-solid fa-wand-magic-sparkles", type: Rules.RulesMenu, restricted: true });
     reg("secretLastDc", { type: Number, default: 20, config: false });
@@ -188,6 +190,7 @@ Hooks.once("init", () => {
             announce: (record, data) => Results.announce(record, data),
             openSecretRollDialog: SecretRolls.openRequestDialog,
             takeTenMinutes: Rest.takeTenMinutes,
+            automation: { on: PerCharacter.automationOn, off: PerCharacter.switchedOff, set: PerCharacter.setAutomation, openPanel: PerCharacter.openPanel },
             turns: { markSustained: Turns.markSustained, sustainReminders: Turns.sustainReminders },
         };
     }
@@ -198,6 +201,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
     try {
         SecretRolls.onSceneControls(controls);
         Rest.onSceneControls(controls);
+        PerCharacter.onSceneControls(controls);
     } catch (err) {
         console.warn("Nuroch's General Automations | secret roll tool", err);
     }
@@ -235,7 +239,9 @@ Hooks.once("ready", () => {
     Hooks.on("createChatMessage", async (message, _options, userId) => {
         if (!on()) return;
         ClassGate.onCard(message);
-        if (userId === game.user.id) {
+        // Automation switched off for this character (the GM's per-character panel): what they do isn't automated
+        const own = PerCharacter.automationOn(message.actor, "general");
+        if (userId === game.user.id && own) {
             FlatChecks.onCreateMine(message);
             await SelfEffects.selfEffectFor(message);
             await Medicine.onBattleMedicineCard(message).catch((err) => warn("Battle Medicine", err));
@@ -252,18 +258,19 @@ Hooks.once("ready", () => {
             }
         };
         await run(Outcomes.onSaveMessage, "Save");
+        await run(Turns.onMessage, "Action tracker");
+        await run(Rules.onDamageTaken, "Rules");
+        if (!own) return;
         await run(Outcomes.onCard, "Card");
         await run(Immunity.onCheck, "Immunity");
         await run(Medicine.onTreatWoundsCheck, "Treat Wounds");
         await run(Medicine.onTreatWoundsRoll, "Treat Wounds");
-        await run(Turns.onMessage, "Action tracker");
         await run(Maneuvers.onCheck, "Grapple, Trip, Shove, Disarm");
         await run(Maneuvers.onEscape, "Escape");
         await run(Abilities.onCheck, "Skill action results");
         await run(Strikes.onAttack, "Strike");
         await run(WeaponTraits.onAttack, "Weapon traits");
         await run(Strikes.onDamage, "Strike notes");
-        await run(Rules.onDamageTaken, "Rules");
         await run(Encounter.onCheck, "Stealth initiative");
         await run(async (m) => {
             const type = m.flags?.pf2e?.context?.type;
@@ -280,7 +287,7 @@ Hooks.once("ready", () => {
 
     Hooks.on("updateChatMessage", async (message, changes) => {
         if (on()) DamageRows.onUpdate(message, changes).catch((err) => warn("Damage rows", err));
-        if (!on() || !isActiveGM()) return;
+        if (!on() || !isActiveGM() || !PerCharacter.automationOn(message.actor, "general")) return;
         await Outcomes.onCard(message).catch((err) => warn("Card", err));
         await Maneuvers.onUpdate(message, changes).catch((err) => warn("Grapple, Trip, Shove, Disarm", err));
         if (changes?.flags?.pf2e?.context?.outcome || changes?.rolls) await Abilities.onCheck(message, { changed: true }).catch((err) => warn("Skill action results", err));

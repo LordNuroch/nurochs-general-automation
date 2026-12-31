@@ -15,6 +15,7 @@
  */
 
 import * as ClassGate from "./class-gate.js";
+import { automationOn } from "./per-character.js";
 import { MOD, SPELL_MOD, CLASS_MOD, setting, t, esc, warn, isActiveGM, asGM, onGM, isPlayerCreature } from "./util.js";
 
 const E = () => globalThis.NurochEngine;
@@ -393,6 +394,7 @@ const autoApplied = new Set();
 export async function autoApply(message) {
     const mode = setting("autoApplyDamage");
     if (!isActiveGM() || !mode || mode === "off" || !isRowCard(message)) return;
+    if (!automationOn(message.actor, "general")) return; // switched off for this character: the rows wait for a click
     if (E()?.isSpellMessage(message) && game.modules.get(SPELL_MOD)?.active) return; // Spell Automation applies spells
     if (mode === "gm" && !message.author?.isGM) return;
     if (ClassGate.inWindow(message.actor)) return; // a Strike of a class ability left to the table
@@ -438,7 +440,7 @@ function damageCardsOf(group) {
 
 export async function onAttackRoll(message, userId) {
     const mode = setting("autoRollStrikeDamage");
-    if (!mode || mode === "off" || userId !== game.user.id) return;
+    if (!mode || mode === "off" || userId !== game.user.id || !automationOn(message.actor, "general")) return;
     const ctx = ctxOf(message);
     if (ctx?.type !== "attack-roll" || !["success", "criticalSuccess"].includes(ctx.outcome)) return;
     if (!["weapon", "melee"].includes(message.item?.type)) return;

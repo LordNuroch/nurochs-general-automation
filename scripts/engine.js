@@ -1996,7 +1996,7 @@ function onPreCreateChatMessage(message, _data, _options, userId) {
     const ctx = ctxOf(message);
     const useCard = USE_ITEM_TYPES.includes(message.item?.type) && !(message.rolls?.length > 0) && (!ctx || ctx.type === "self-effect") && isItemCardHtml(message);
     if (userId !== game.user.id || !on() || !(isSpellMessage(message) || useCard)) return;
-    if (willPlaceArea(message)) {
+    if (willPlaceArea(message) && !ownOff(message)) {
         // The area decides who's affected: don't use whatever was targeted before, and hold saves until it's placed
         message.updateSource({ [`flags.${MOD}.awaitingArea`]: true });
     } else {
@@ -2010,25 +2010,31 @@ function onPreCreateChatMessage(message, _data, _options, userId) {
     }
 }
 
+/** The GM's per-character panel switched General Automations off for whoever posted this */
+const ownOff = (message) => globalThis.NurochAutomation?.on?.(message?.actor, "general") === false;
+
 async function onCreateChatMessage(message, _options, userId) {
     if (!on()) return;
-    if (isActiveGM() && !isOwnDisplay(message)) promptPlayerSaves(message).catch((err) => warn("Save prompt", err));
-    if (userId === game.user.id && isUseMessage(message) && !isOwnDisplay(message)) {
+    // Switched off for this character: their own card keeps its buttons, but nothing is placed, prompted or rolled for
+    // it. Their saves against someone else's effect still count.
+    const off = ownOff(message) && ctxOf(message)?.type !== "saving-throw";
+    if (isActiveGM() && !off && !isOwnDisplay(message)) promptPlayerSaves(message).catch((err) => warn("Save prompt", err));
+    if (userId === game.user.id && !off && isUseMessage(message) && !isOwnDisplay(message)) {
         placeAreaFor(message).catch((err) => warn("Area", err));
     }
     if (isActiveGM() && ["saving-throw", "damage-roll"].includes(ctxOf(message)?.type)) {
         const group = isSpellMessage(message) ? message : groupOfAny(message);
         if (group) checkInstantResolved(group).catch((err) => warn("Areas", err));
     }
-    if (isActiveGM() && !isOwnDisplay(message) && (isUseMessage(message) || ctxOf(message)?.type === "spell-cast")) {
+    if (isActiveGM() && !off && !isOwnDisplay(message) && (isUseMessage(message) || ctxOf(message)?.type === "spell-cast")) {
         await rollNpcSaves(message).catch((err) => warn("NPC saves", err));
     }
-    if (!isSpellMessage(message)) await applyPersistentDamage(message).catch((err) => warn("Persistent damage", err));
+    if (!off && !isSpellMessage(message)) await applyPersistentDamage(message).catch((err) => warn("Persistent damage", err));
 }
 
 async function onUpdateChatMessage(message, changes) {
     if (!on() || !isActiveGM()) return;
-    if (changes?.flags?.[TOOLBELT]?.targetHelper?.targets || changes?.flags?.[MOD]?.targets || changes?.flags?.[SPELL_MOD]?.targets || changes?.flags?.[MOD]?.awaitingArea === false) {
+    if (!ownOff(message) && (changes?.flags?.[TOOLBELT]?.targetHelper?.targets || changes?.flags?.[MOD]?.targets || changes?.flags?.[SPELL_MOD]?.targets || changes?.flags?.[MOD]?.awaitingArea === false)) {
         promptPlayerSaves(message).catch((err) => warn("Save prompt", err));
         rollNpcSaves(message).catch((err) => warn(err));
     }

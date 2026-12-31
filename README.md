@@ -507,6 +507,25 @@ The save, area, Hero Point and each-turn settings were Spell Automation's before
 2. Publish a release whose tag is the version, for example `v1.0.0`. The workflow fills in module.json's version, url, manifest and download, and attaches `module.json` and `module.zip` to the release.
 3. In Foundry (or the Forge's Bazaar → Install From Manifest), install with this manifest URL: `https://github.com/<you>/<repository>/releases/latest/download/module.json`
 
+## Automation per character (1.13.0)
+
+The GM can switch each module off for a single character: **Automation per character**, a button in the GM's token
+tools (also under the module's settings). It lists the characters players own (and their companions and familiars)
+with a switch for each active module: General, Spells, Class and Reactions. Everything is on until you change it.
+
+When a module is off for a character, that module doesn't automate what the character does:
+
+- **General:** their cards don't place areas, prompt or roll saves, roll Strike damage, apply damage or read results
+  from the text; their recovery checks and Sustain reminders aren't asked. The damage rows and save buttons still show
+  and work when clicked.
+- **Spells:** their spells apply nothing by themselves.
+- **Class:** their class features aren't automated, and General leaves their class abilities to the table (as for a
+  class that isn't automated yet).
+- **Reactions:** they aren't asked about any reaction (Shield Block, Reactive Strike, class reactions).
+
+Effects from other creatures still reach them: their saves against someone else's spell count, damage dealt to them is
+applied, and their conditions go down at the end of their turn as usual.
+
 ## Fixes and shared pieces (1.12.1)
 
 - **Save results read by the other modules:** the save engine now gives a creature's result under both names the

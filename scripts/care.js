@@ -14,6 +14,7 @@
 
 import { MOD, SPELL_MOD, setting, t, warn, esc, isActiveGM, onAsk, onGM, askOwner, asGM, traitsOf } from "./util.js";
 import * as Turns from "./turns.js";
+import { automationOn } from "./per-character.js";
 
 const on = (key) => setting("enabled") !== false && setting(key) !== false;
 const DialogV2 = () => foundry.applications?.api?.DialogV2;
@@ -35,6 +36,7 @@ const dyingOf = (actor) => (actor?.itemTypes?.condition ?? []).find((c) => c.slu
 export async function onStartTurn(combatant) {
     if (!on("recoveryChecks") || !isActiveGM()) return;
     const actor = combatant?.actor;
+    if (!automationOn(actor, "general")) return;
     const dying = dyingOf(actor);
     if (!dying || typeof actor.rollRecovery !== "function") return;
     const dc = 10 + (dying.value ?? dying.system?.value?.value ?? 1);
@@ -91,7 +93,7 @@ function sustainedBy(actor, combatant) {
 export async function onEndTurn(combatant) {
     if (!on("sustainCheck") || !isActiveGM()) return;
     const actor = combatant?.actor;
-    if (!actor) return;
+    if (!actor || !automationOn(actor, "general")) return;
     const spells = sustainedBy(actor, combatant);
     if (!spells.size) return;
     const done = new Set(Turns.stateOf(combatant)?.done ?? []);

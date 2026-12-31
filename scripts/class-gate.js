@@ -36,7 +36,11 @@ export function isClassAbility(item) {
     return traitsOf(item).some((tr) => classes.has(tr));
 }
 
+/** Class Automation switched off for this character (the GM's per-character panel): treated as not automated */
+const classOffFor = (item) => globalThis.NurochAutomation?.on?.(item?.actor, "class") === false;
+
 export function isAutomated(item) {
+    if (classOffFor(item)) return false;
     if (automatedSlugs.has(slugOf(item))) return true;
     return traitsOf(item).some((tr) => automatedClasses.has(tr)) || (traitsOf(item).includes("impulse") && automatedClasses.has("kineticist"));
 }
@@ -55,7 +59,7 @@ export function appliesDamageIf(fn) {
 }
 /** Does Class Automation apply this ability's damage (this card)? */
 export function classAppliesDamage(item, message = null) {
-    if (!item) return false;
+    if (!item || classOffFor(item)) return false;
     if (damageSlugs.has(slugOf(item))) return true;
     for (const fn of damageTests) {
         try {
