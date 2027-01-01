@@ -342,3 +342,8 @@
 .nga-source .nga-source-line .nga-muted { color: inherit; font-size: 1em; opacity: 0.78; }
 .nga-source-ping { text-decoration: underline dotted; cursor: pointer; font-weight: 600; }
 .nga-source .nga-retch { display: inline-flex; align-items: center; gap: 0.35em; cursor: pointer; margin-top: 0.15em; }
+
+/* Call for a check */
+.nga-group-check .nga-group-tally { margin: 0.4em 0 0; font-size: 0.85em; color: var(--nga-muted, var(--color-text-secondary, inherit)); display: flex; flex-wrap: wrap; gap: 0.3em; align-items: center; }
+a.nga-group-pick { margin-left: 0.25em; padding: 0 0.2em; font-size: 0.85em; color: var(--nga-muted, var(--color-text-secondary, inherit)); cursor: pointer; }
+a.nga-group-pick:hover { color: var(--color-text-primary, inherit); }

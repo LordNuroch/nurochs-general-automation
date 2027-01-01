@@ -102,6 +102,10 @@
                 "name": "Show the save DC to players",
                 "hint": "Off: only the GM sees a save's DC, in the Saves list, its breakdown and the save prompt. On: players see it too."
             },
+            "groupChecks": {
+                "name": "Call for a check (GM tool)",
+                "hint": "A token tool (and a button on inline check links in chat, or Alt+click on any inline check link) for the GM to pick who makes a check. Players roll their own; NPCs are rolled for you; every result goes on one card, with Hero Points and the GM's adjustments there."
+            },
             "secretRolls": {
                 "name": "Request a secret roll (GM tool)",
                 "hint": "Adds a button to the GM's token tools. Pick a roll, a DC and who rolls: each player rolls without seeing the result, and the results go on one card only the GM sees."
@@ -314,6 +318,10 @@
             "retargetButton": {
                 "name": "Set targets button",
                 "hint": "Damage cards and cards that ask for saves get a button for the GM (and the card's author) to change the targets to the ones selected now."
+            },
+            "followTargets": {
+                "name": "Cards follow your targets",
+                "hint": "Your newest card that asks for saves (or has damage rows) takes the creatures you target after posting it, without pressing Set targets. It stops once a save is rolled or damage is applied, once a placed area has picked the targets, or once you use Set targets."
             },
             "itemSaveButton": {
                 "name": "Saving throw button on feat and ability sheets (GM)",
@@ -664,6 +672,24 @@
             "HealedOnCard": "Healing applied to {name} automatically",
             "Healed": "regains {amount} HP",
             "Done": "{item}: <strong>{name}</strong> {what}."
+        },
+        "Group": {
+            "Title": "Call for a check",
+            "Speaker": "Check",
+            "Options": "Options",
+            "ShowDc": "Show the DC to players",
+            "Secret": "Roll in secret instead (only you see the results)",
+            "Request": "Call for the check",
+            "NpcRolls": "NPC: rolled for you",
+            "PromptTitle": "The GM calls for a check",
+            "PromptText": "Your result goes on the check's card in chat.",
+            "Rolling": "Rolling…",
+            "NotRolled": "Not rolled yet",
+            "Rolled": "Rolled",
+            "RollRest": "Roll the rest",
+            "Tally": "{done} of {total} rolled:",
+            "Pick": "Pick who rolls",
+            "PickHint": "Pick who makes this check; every result goes on one card (or Alt+click the link)"
         },
         "Secret": {
             "Title": "Request a secret roll",

@@ -18,6 +18,7 @@ import * as FlatChecks from "./flat-checks.js";
 import * as Maneuvers from "./maneuvers.js";
 import * as Drinks from "./drinks.js";
 import * as SecretRolls from "./secret-rolls.js";
+import * as GroupChecks from "./group-checks.js";
 import * as Abilities from "./abilities.js";
 import * as Results from "./results.js";
 import * as Strikes from "./strikes.js";
@@ -66,6 +67,7 @@ function registerSettings() {
     reg("maneuvers", { type: Boolean, default: true });
     reg("potions", { type: Boolean, default: true });
     reg("secretRolls", { type: Boolean, default: true });
+    reg("groupChecks", { type: Boolean, default: true });
     reg("skillResults", { type: Boolean, default: true });
     reg("abilityResults", { type: Boolean, default: true });
     reg("announceResults", { type: Boolean, default: true });
@@ -114,6 +116,7 @@ function registerSettings() {
     reg("autoRollStrikeDamage", { type: String, default: "all", choices: { off: `${MOD}.Settings.autoRollStrikeDamage.off`, npc: `${MOD}.Settings.autoRollStrikeDamage.npc`, npcAsk: `${MOD}.Settings.autoRollStrikeDamage.npcAsk`, notPc: `${MOD}.Settings.autoRollStrikeDamage.notPc`, all: `${MOD}.Settings.autoRollStrikeDamage.all` } });
     reg("secretActionCards", { type: Boolean, default: true });
     reg("retargetButton", { type: Boolean, default: true });
+    reg("followTargets", { type: Boolean, default: true });
     reg("itemSaveButton", { type: Boolean, default: true });
     reg("autoRollPlayerSaves", { type: Boolean, default: false });
     reg("playerSaveCards", { type: Boolean, default: false });
@@ -167,7 +170,7 @@ Hooks.once("init", () => {
         module: MOD,
         title: `${MOD}.SettingsWindow.title`,
         categories: [
-            { id: "saves", label: `${MOD}.SettingsWindow.Cat.saves`, keys: ["promptPlayerSaves", "autoRollPlayerSaves", "savePromptGM", "rollNpcSaves", "privateNpcSaves", "secretSaveOutcomes", "showDcToPlayers", "hideSaveCards", "playerSaveCards", "rollTools", "retargetButton", "itemSaveButton", "secretActionCards"] },
+            { id: "saves", label: `${MOD}.SettingsWindow.Cat.saves`, keys: ["promptPlayerSaves", "autoRollPlayerSaves", "savePromptGM", "rollNpcSaves", "privateNpcSaves", "secretSaveOutcomes", "showDcToPlayers", "hideSaveCards", "playerSaveCards", "rollTools", "retargetButton", "followTargets", "itemSaveButton", "secretActionCards"] },
             { id: "damage", label: `${MOD}.SettingsWindow.Cat.damage`, keys: ["damageRows", "hideSystemDamageButtons", "damageTotal", "autoApplyDamage", "autoRollStrikeDamage", "applyPersistentEachTurn", "persistentRecovery", "assistedRecovery"] },
             { id: "results", label: `${MOD}.SettingsWindow.Cat.results`, keys: ["abilityResults", "skillResults", "announceResults", "selfEffects", "actionEffects", "strikeNotes", "maneuvers", "monsterFollowUps", "monsterAuras", "auraTargets", "auraMovement", "incapacitation", "demoralizeLanguage", "immunities", "effectSources", "conditionDC", "classGate"] },
             { id: "turns", label: `${MOD}.SettingsWindow.Cat.turns`, keys: ["reduceConditions", "ongoingSaves", "sustainCheck", "readiedActions", "actionTracker", "trackerCountMoves", "trackerPanel", "flatChecks", "selfFlatChecks", "allSpellsAuditory", "weaponSweep", "weaponBackswing", "weaponForceful", "weaponTwin"] },
@@ -175,7 +178,7 @@ Hooks.once("init", () => {
             { id: "afflictions", label: `${MOD}.SettingsWindow.Cat.afflictions`, keys: ["afflictions", "secretAfflictions", "treatWounds", "treatWoundsOptions", "battleMedicine", "potions", "otherConsumables", "breathing"] },
             { id: "dying", label: `${MOD}.SettingsWindow.Cat.dying`, keys: ["endOnKnockout", "dropOnKnockout", "recoveryChecks"] },
             { id: "exploration", label: `${MOD}.SettingsWindow.Cat.exploration`, keys: ["explorationEffects", "explorationRoll", "explorationRollSecret", "explorationClearOnCombat", "explorationClearOnRest", "stealthInitiative", "openNpcSheets", "partyVisionToggle", "fastHealingTime", "encounterCleanup", "tenMinuteRest"] },
-            { id: "secret", label: `${MOD}.SettingsWindow.Cat.secret`, keys: ["secretRolls", "blindWho", "blindAllSkills", "blindSkipSkills", "blindOnlySkills", "blindHiddenTokens", "hidePrivateGM", "hidePrivatePlayer"] },
+            { id: "secret", label: `${MOD}.SettingsWindow.Cat.secret`, keys: ["secretRolls", "groupChecks", "blindWho", "blindAllSkills", "blindSkipSkills", "blindOnlySkills", "blindHiddenTokens", "hidePrivateGM", "hidePrivatePlayer"] },
             { id: "items", label: `${MOD}.SettingsWindow.Cat.items`, keys: ["cursedBags", "doublingRings"] },
             { id: "display", label: `${MOD}.SettingsWindow.Cat.display`, keys: ["pingButton", "effectLines", "highlightHeightened"] },
         ],
@@ -212,6 +215,8 @@ Hooks.once("init", () => {
             auras: { start: Auras.startSpellAura, grow: Auras.growSpellAura, record: Auras.recordResult, find: Auras.spellAuraFor },
             announce: (record, data) => Results.announce(record, data),
             openSecretRollDialog: SecretRolls.openRequestDialog,
+            callForCheck: GroupChecks.callForCheck,
+            openCheckDialog: GroupChecks.openCheckDialog,
             takeTenMinutes: Rest.takeTenMinutes,
             automation: { on: PerCharacter.automationOn, off: PerCharacter.switchedOff, set: PerCharacter.setAutomation, openPanel: PerCharacter.openPanel },
             turns: { markSustained: Turns.markSustained, sustainReminders: Turns.sustainReminders },
@@ -223,6 +228,7 @@ Hooks.once("init", () => {
 Hooks.on("getSceneControlButtons", (controls) => {
     try {
         SecretRolls.onSceneControls(controls);
+        GroupChecks.onSceneControls(controls);
         Rest.onSceneControls(controls);
         PerCharacter.onSceneControls(controls);
     } catch (err) {
@@ -232,6 +238,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
 Hooks.on("renderChatMessageHTML", (message, html) => {
     if (setting("enabled") === false) return;
     SecretRolls.onRender(message, html);
+    GroupChecks.onRender(message, html);
     Rolls.onRender(message, html);
     Encounter.onRenderMessage(message, html);
     DamageRows.onRender(message, html);
@@ -246,6 +253,7 @@ Hooks.once("setup", () => {
 });
 
 Hooks.once("ready", () => {
+    GroupChecks.installAltClick();
     if (game.system?.id !== "pf2e") return;
     PerCharacter.migrateFromCharacters().catch((err) => warn("Automation per player", err));
 
@@ -309,6 +317,7 @@ Hooks.once("ready", () => {
         await run(Drinks.onDrink, "Potions and elixirs");
     });
 
+    Hooks.on("targetToken", (user) => DamageRows.onTargetToken(user));
     Hooks.on("updateChatMessage", async (message, changes) => {
         if (on()) DamageRows.onUpdate(message, changes).catch((err) => warn("Damage rows", err));
         if (!on() || !isActiveGM() || !PerCharacter.automationOn(message.actor, "general")) return;

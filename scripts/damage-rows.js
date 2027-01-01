@@ -11,6 +11,8 @@
  * - Secret actions with saves: a blind or GM-only action card from a visible token posts a public stand-in, so the
  *   saves can still be shown and rolled.
  * - Set targets: the GM (or the card's author) can change the targets of a damage or save card after it's posted.
+ * - Follow my targets: your newest save or damage card takes the creatures you target, until a save is rolled,
+ *   damage is applied, an area picked its targets, or you used Set targets.
  * - Saving throw on an item: a GM button on feat and ability sheets adds a save to an item whose text has none.
  */
 
@@ -186,10 +188,12 @@ export async function undoRow({ messageId, tokenId, splash = false }) {
 onGM("ngaUndoRow", undoRow);
 
 /** GM: change a card's targets ({ messageId, targets: [token uuids], mode: "add" | "replace", splash }) */
-onGM("ngaRetarget", async ({ messageId, targets, mode = "replace", splash = false }) => {
+onGM("ngaRetarget", async ({ messageId, targets, mode = "replace", splash = false, follow = false }) => {
     const message = game.messages.get(messageId);
     if (!message || !Array.isArray(targets)) return false;
-    const update = {};
+    if (follow && !followable(message)) return false; // a save came in meanwhile
+    // Set targets by hand: the card keeps that list from now on
+    const update = follow ? {} : { [`flags.${MOD}.targetsFixed`]: true };
     if (isRowCard(message)) {
         const current = (splash ? splashTargets(message) : rowTargets(message)).map((tok) => tok.uuid);
         const list = mode === "add" ? [...new Set([...current, ...targets])] : targets;
@@ -211,7 +215,7 @@ onGM("ngaRemoveTarget", async ({ messageId, tokenUuid, splash = false }) => {
     const message = game.messages.get(messageId);
     const token = fromUuidSync(tokenUuid);
     if (!message) return false;
-    const update = {};
+    const update = { [`flags.${MOD}.targetsFixed`]: true };
     if (isRowCard(message)) {
         const list = (splash ? splashTargets(message) : rowTargets(message)).map((tok) => tok.uuid).filter((u) => u !== tokenUuid);
         update[`flags.${MOD}.${splash ? "splashTargets" : "rowTargets"}`] = list;
@@ -382,6 +386,58 @@ function retargetFromSelection(message, { replace = false, splash = false } = {}
         return;
     }
     asGM({ action: "ngaRetarget", messageId: message.id, targets, mode: replace ? "replace" : "add", splash });
+}
+
+/* -------------------------------------------- */
+/*  Follow my targets                           */
+/* -------------------------------------------- */
+
+const FOLLOW_LOOKBACK = 20; // messages
+const FOLLOW_MINUTES = 10;
+
+/** A card whose targets can still follow its author's: nothing rolled or applied, no area, not set by hand */
+function followable(message) {
+    const engine = E();
+    if (!engine || !message || message.flags?.[MOD]?.targetsFixed || message.flags?.[MOD]?.areaTargets) return false;
+    if (message.flags?.[MOD]?.awaitingArea || message.flags?.[SPELL_MOD]?.awaitingArea || message.flags?.[SPELL_MOD]?.noTargets) return false;
+    if (Date.now() - (message.timestamp ?? 0) > FOLLOW_MINUTES * 60000) return false;
+    if (isRowCard(message)) {
+        if (groupFor(message)) return false; // its rows come from the card that asked for saves: that one follows
+        if (isStrike(message)) return false; // a Strike's target is the one it hit
+        return !Object.keys(message.flags?.[MOD]?.applied ?? {}).length;
+    }
+    if (!engine.isUseMessage(message) || message.flags?.[MOD]?.proxyOf || !engine.saveRequestsOf(message).length) return false;
+    if (Object.keys(engine.storedSaves?.(message) ?? message.flags?.[MOD]?.saves ?? {}).length) return false;
+    // Damage already applied from this card's damage rolls
+    return !damageCardsOf(message).some((m) => Object.keys(m.flags?.[MOD]?.applied ?? {}).length);
+}
+
+/** This user's newest card, if it can still follow their targets */
+function followCard() {
+    const list = game.messages.contents;
+    for (let i = list.length - 1, n = 0; i >= 0 && n < FOLLOW_LOOKBACK; i--, n++) {
+        const m = list[i];
+        if (!m.isAuthor) continue;
+        if (isRowCard(m) && groupFor(m)) return followable(groupFor(m)) ? groupFor(m) : null;
+        if (isRowCard(m) || E()?.isUseMessage(m)) return followable(m) ? m : null;
+    }
+    return null;
+}
+
+let followTimer = null;
+/** targetToken hook: after a short pause (clicking through several tokens), the newest card takes the targets */
+export function onTargetToken(user) {
+    if (user !== game.user || setting("enabled") === false || setting("followTargets") === false) return;
+    clearTimeout(followTimer);
+    followTimer = setTimeout(() => {
+        const message = followCard();
+        if (!message || !automationOn(message.actor, "general")) return;
+        const targets = [...(game.user.targets ?? [])].map((tok) => tok.document?.uuid).filter(Boolean);
+        if (!targets.length) return; // clearing targets leaves the card as it is
+        const current = (isRowCard(message) ? rowTargets(message) : (E()?.targetsFor(message, message) ?? [])).map((tok) => tok.uuid);
+        if (current.length === targets.length && current.every((u) => targets.includes(u))) return;
+        asGM({ action: "ngaRetarget", messageId: message.id, targets, mode: "replace", follow: true });
+    }, 350);
 }
 
 /* -------------------------------------------- */

@@ -1291,7 +1291,8 @@ async function targetCreaturesIn(shape, message, casterDoc) {
         /* targeting is a convenience */
     }
     if (!message?.isAuthor && !game.user.isGM) return tokens;
-    const update = { [`flags.${MOD}.targets`]: uuids, [`flags.${MOD}.awaitingArea`]: false };
+    // areaTargets: the placed area chose these, so the card stops following its author's targets
+    const update = { [`flags.${MOD}.targets`]: uuids, [`flags.${MOD}.awaitingArea`]: false, [`flags.${MOD}.areaTargets`]: true };
     try {
         const api = game.modules.get(TOOLBELT)?.api?.targetHelper;
         if (targetHelperOn() && api?.setMessageFlagTargets) Object.assign(update, api.setMessageFlagTargets({}, uuids));
@@ -2086,7 +2087,7 @@ const api = {
     adjustStoredSave, rthOutcome, rollSaveQuietly, writeTargetHelperSave, targetsFor, quietSaveFilters,
     placeAreaShape: (spec, originDoc, name) => placeAreaInteractively(spec, originDoc, name), tokensInShape, shapeContains,
     createArea: (args) => createAreaRegion(args),
-    breakdownHtml, degreeLabel, groupOfAny, gmRollSave, captureTaken, rowListeners, heroPointsOf, markApplied, savesInText, isPlayerCreature, exemptFromSave, promptPlayerSaves, rollNpcSaves,
+    breakdownHtml, degreeLabel, groupOfAny, gmRollSave, captureTaken, rowListeners, heroPointsOf, spendHeroPoint, askAdjustment, adjustedResult, markApplied, savesInText, isPlayerCreature, exemptFromSave, promptPlayerSaves, rollNpcSaves,
     // shared with Spell Automation, which calls these instead of keeping its own copies
     applyRoll, groupEnd, groupOf, isSpellCastMessage, isSpellMessage, messagesAround, rawDescription, resolveTokens, rthOn, rthRows,
     rthSetting, sameSpell, saveFor, spellOf, targetHelperOn, tokenOfSaveMessage, toolbeltData,

@@ -114,6 +114,10 @@ What PF2e Target Helper did, built in. With these on, you don't need Target Help
   author. Click it to add the creatures you have targeted now; Shift+click to replace the list with them.
   Shift+double-click a row (on the damage rows or the Saves list) to take that creature off. New targets get their
   saves (NPCs rolled, players prompted), and creatures taken off lose theirs.
+- **Cards follow your targets (1.18.1):** after you post a card that asks for saves, or a damage card with rows, the
+  creatures you target next become its targets, without pressing Set targets. Only your newest card follows, and only
+  for 10 minutes. It stops once anyone rolls a save or damage is applied, once a placed area has picked the targets, or
+  once you use Set targets. Clearing your targets leaves the card as it is. Setting: **Cards follow your targets** (on).
 - **On each row:** hover it to highlight the token, click the signal icon to ping it. Shift-click a damage button to
   add or take off a number first (the system's own Shift-click). A shield button asks for Shield Block with the raised
   shield (the system always blocks with the raised one). The GM gets an undo button on applied rows, and undoing from
@@ -164,6 +168,28 @@ The roll carries the `secret` roll option and `action:<slug>` for the action cho
 those rolls still apply. Spells and other cards don't use this tool: their saves work as described above. Macro:
 `game.modules.get("nurochs-general-automations").api.openSecretRollDialog()`, or `requestSecretRoll({ statistic,
 action, dc, actors })` with actor UUIDs. Setting: "Request a secret roll (GM tool)".
+
+## Call for a check (GM tool, 1.19.0)
+
+For group checks and any check the GM asks the table for. Every result goes on one card that everyone sees.
+
+- **Calling for it:** the GM's token tools get a **Call for a check** button (a group of people). A GM's inline check
+  link in chat (`@Check`) gets a small button after it, and **Alt+click** on any inline check link (chat, journals,
+  sheets) opens the same window filled in from the link.
+- **The window:** the roll (Perception, any skill, a Lore by name, or a save), what it's for (optional, as for secret
+  rolls), the DC, whether players see the DC, and who rolls. The party is ticked; with tokens selected, those are
+  ticked instead, NPCs included. **Roll in secret** sends it to Request a secret roll instead.
+- **Rolling:** each player gets a prompt and rolls with their own roll dialog and modifiers. NPCs are rolled for you.
+  A player who's away, or who closes the prompt, gets a **Roll** button on the card; the GM gets **Roll for …** and
+  **Roll the rest**.
+- **The card:** a row per creature with its result and total (hover for the breakdown), and a tally such as
+  "3 of 4 rolled: 1 critical success, 2 successes, 1 failure". The owner can reroll once with a Hero Point (or Mythic
+  Point) and keeps the new roll; the GM can **Adjust result**. NPC numbers follow "Roll NPC saves privately", and players
+  don't see NPC results when PF2e's metagame setting hides check results.
+
+The roll carries `action:<slug>` for the action chosen. Macro:
+`game.modules.get("nurochs-general-automations").api.openCheckDialog()`, or `callForCheck({ statistic, lore, action,
+dc, actors, showDc })` with actor UUIDs. Setting: "Call for a check (GM tool)".
 
 ## Results from an ability's own text
 
@@ -536,6 +562,8 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Roll Strike damage on a hit | everyone's Strikes |
 | Secret actions with saves get a public card | on |
 | Set targets button | on |
+| Call for a check (GM tool) | on |
+| Cards follow your targets | on |
 | Saving throw button on feat and ability sheets (GM) | on |
 | Roll player characters' saves automatically | off |
 | Players' saves also post a card | off |
