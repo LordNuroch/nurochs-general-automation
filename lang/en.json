@@ -152,6 +152,16 @@
                 "name": "Talismans, oils and other consumables",
                 "hint": "Using a talisman, oil, fulu, drug, gadget or other consumable gives its user the effects its text links."
             },
+            "removeDefeated": {
+                "name": "Defeated enemies leave the encounter",
+                "hint": "An enemy that drops to 0 Hit Points is marked defeated at once and removed from the combat tracker at the end of the current turn, so an undo or a reaction can still save it. Healed back above 0 later in the encounter, it returns at its old initiative. Creatures with regeneration are left alone."
+            },
+            "removeDefeatedWho": {
+                "name": "Who leaves the encounter at 0 Hit Points",
+                "hint": "Creatures no player owns: those not on the party's side, or every NPC (allied NPCs too).",
+                "enemies": "Enemies (NPCs not on the party's side)",
+                "npcs": "Every NPC"
+            },
             "endOnKnockout": {
                 "name": "End effects when knocked out",
                 "hint": "A creature that falls unconscious loses its stances, Rage, and effects that say they end when you're knocked out."

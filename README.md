@@ -322,6 +322,17 @@ turned off.
 - **Ping button** on chat cards, **where effects came from** (lines when you hover a token, with Alt or always), and
   **heightened spells** marked on the character sheet: each user's own settings.
 
+
+### Defeated enemies leave the encounter (1.20.0)
+
+When an enemy drops to 0 Hit Points during an encounter, it's marked defeated right away (the tracker's skull) and
+removed from the combat tracker at the end of the current turn. The wait leaves room for an undo, a Ferocity or a
+healing reaction, and the turn order doesn't jump mid-turn. If it's healed back above 0 later in the same encounter
+(an undo, a revive), it returns at its old initiative. Un-marking it as defeated in the tracker keeps it in.
+
+Who counts: creatures no player owns that aren't on the party's side (or every NPC, by the second setting). Creatures
+with regeneration are left alone, since they don't die at 0 Hit Points. Settings: "Defeated enemies leave the
+encounter" (on), "Who leaves the encounter at 0 Hit Points" (enemies).
 ## Who did this to me? (effect sources and condition DCs)
 
 - **Sources:** every effect and condition can say who gave it and with what.
@@ -573,6 +584,7 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Roll Strike damage on a hit | everyone's Strikes |
 | Secret actions with saves get a public card | on |
 | Set targets button | on |
+| Defeated enemies leave the encounter | on (enemies) |
 | Hide "takes damage" cards the rows already show | on |
 | Call for a check (GM tool) | on |
 | Cards follow your targets | on |

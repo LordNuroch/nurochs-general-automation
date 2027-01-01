@@ -19,6 +19,7 @@ import * as Maneuvers from "./maneuvers.js";
 import * as Drinks from "./drinks.js";
 import * as SecretRolls from "./secret-rolls.js";
 import * as GroupChecks from "./group-checks.js";
+import * as Defeated from "./defeated.js";
 import * as Abilities from "./abilities.js";
 import * as Results from "./results.js";
 import * as Strikes from "./strikes.js";
@@ -68,6 +69,8 @@ function registerSettings() {
     reg("potions", { type: Boolean, default: true });
     reg("secretRolls", { type: Boolean, default: true });
     reg("groupChecks", { type: Boolean, default: true });
+    reg("removeDefeated", { type: Boolean, default: true });
+    reg("removeDefeatedWho", { type: String, default: "enemies", choices: { enemies: `${MOD}.Settings.removeDefeatedWho.enemies`, npcs: `${MOD}.Settings.removeDefeatedWho.npcs` } });
     reg("skillResults", { type: Boolean, default: true });
     reg("abilityResults", { type: Boolean, default: true });
     reg("announceResults", { type: Boolean, default: true });
@@ -174,7 +177,7 @@ Hooks.once("init", () => {
             { id: "saves", label: `${MOD}.SettingsWindow.Cat.saves`, keys: ["promptPlayerSaves", "autoRollPlayerSaves", "savePromptGM", "rollNpcSaves", "privateNpcSaves", "secretSaveOutcomes", "showDcToPlayers", "hideSaveCards", "playerSaveCards", "rollTools", "retargetButton", "followTargets", "itemSaveButton", "secretActionCards"] },
             { id: "damage", label: `${MOD}.SettingsWindow.Cat.damage`, keys: ["damageRows", "hideTakenCards", "hideSystemDamageButtons", "damageTotal", "autoApplyDamage", "autoRollStrikeDamage", "applyPersistentEachTurn", "persistentRecovery", "assistedRecovery"] },
             { id: "results", label: `${MOD}.SettingsWindow.Cat.results`, keys: ["abilityResults", "skillResults", "announceResults", "selfEffects", "actionEffects", "strikeNotes", "maneuvers", "monsterFollowUps", "monsterAuras", "auraTargets", "auraMovement", "incapacitation", "demoralizeLanguage", "immunities", "effectSources", "conditionDC", "classGate"] },
-            { id: "turns", label: `${MOD}.SettingsWindow.Cat.turns`, keys: ["reduceConditions", "ongoingSaves", "sustainCheck", "readiedActions", "actionTracker", "trackerCountMoves", "trackerPanel", "flatChecks", "selfFlatChecks", "allSpellsAuditory", "weaponSweep", "weaponBackswing", "weaponForceful", "weaponTwin"] },
+            { id: "turns", label: `${MOD}.SettingsWindow.Cat.turns`, keys: ["removeDefeated", "removeDefeatedWho", "reduceConditions", "ongoingSaves", "sustainCheck", "readiedActions", "actionTracker", "trackerCountMoves", "trackerPanel", "flatChecks", "selfFlatChecks", "allSpellsAuditory", "weaponSweep", "weaponBackswing", "weaponForceful", "weaponTwin"] },
             { id: "areas", label: `${MOD}.SettingsWindow.Cat.areas`, keys: ["autoPlaceAreas", "cleanupAreas", "terrainHazards", "terrainBalance", "terrainIgnoreFromText", "terrainFromAbilities", "terrainMoveWarnings"] },
             { id: "afflictions", label: `${MOD}.SettingsWindow.Cat.afflictions`, keys: ["afflictions", "secretAfflictions", "treatWounds", "treatWoundsOptions", "battleMedicine", "potions", "otherConsumables", "breathing"] },
             { id: "dying", label: `${MOD}.SettingsWindow.Cat.dying`, keys: ["endOnKnockout", "dropOnKnockout", "recoveryChecks"] },
@@ -400,6 +403,7 @@ Hooks.once("ready", () => {
     });
     Hooks.on("updateActor", (actor, changes) => {
         if (on()) Encounter.onActorUpdate(actor, changes).catch((err) => warn("Exploration", err));
+        if (on()) Defeated.onActorUpdate(actor, changes).catch((err) => warn("Defeated", err));
     });
     Hooks.on("pf2e.restForTheNight", (actor) => {
         if (on()) Encounter.onRest(actor).catch((err) => warn("Exploration", err));
@@ -414,6 +418,7 @@ Hooks.once("ready", () => {
         WeaponTraits.clearAll(combat).catch((err) => warn("Weapon traits", err));
     });
     Hooks.on("updateCombat", (combat, changes) => {
+        if (on()) Defeated.onTurnChange(combat, changes).catch((err) => warn("Defeated", err));
         if (on() && ("turn" in changes || "round" in changes)) {
             Encounter.onTurnChange(combat);
             WeaponTraits.clearAll(combat).catch((err) => warn("Weapon traits", err));
