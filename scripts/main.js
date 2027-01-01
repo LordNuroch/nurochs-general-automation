@@ -161,6 +161,23 @@ const on = () => !!setting("enabled");
 
 Hooks.once("init", () => {
     registerSettings();
+    globalThis.NurochSettingsWindow?.install({
+        module: MOD,
+        title: `${MOD}.SettingsWindow.title`,
+        categories: [
+            { id: "saves", label: `${MOD}.SettingsWindow.Cat.saves`, keys: ["promptPlayerSaves", "autoRollPlayerSaves", "savePromptGM", "rollNpcSaves", "privateNpcSaves", "showDcToPlayers", "hideSaveCards", "playerSaveCards", "rollTools", "retargetButton", "itemSaveButton", "secretActionCards"] },
+            { id: "damage", label: `${MOD}.SettingsWindow.Cat.damage`, keys: ["damageRows", "hideSystemDamageButtons", "damageTotal", "autoApplyDamage", "autoRollStrikeDamage", "applyPersistentEachTurn", "persistentRecovery", "assistedRecovery"] },
+            { id: "results", label: `${MOD}.SettingsWindow.Cat.results`, keys: ["abilityResults", "skillResults", "announceResults", "selfEffects", "actionEffects", "strikeNotes", "maneuvers", "monsterFollowUps", "monsterAuras", "auraTargets", "incapacitation", "demoralizeLanguage", "immunities", "effectSources", "conditionDC", "classGate"] },
+            { id: "turns", label: `${MOD}.SettingsWindow.Cat.turns`, keys: ["reduceConditions", "ongoingSaves", "sustainCheck", "readiedActions", "actionTracker", "trackerCountMoves", "trackerPanel", "flatChecks", "selfFlatChecks", "allSpellsAuditory", "weaponSweep", "weaponBackswing", "weaponForceful", "weaponTwin"] },
+            { id: "areas", label: `${MOD}.SettingsWindow.Cat.areas`, keys: ["autoPlaceAreas", "cleanupAreas", "terrainHazards", "terrainBalance", "terrainIgnoreFromText", "terrainFromAbilities", "terrainMoveWarnings"] },
+            { id: "afflictions", label: `${MOD}.SettingsWindow.Cat.afflictions`, keys: ["afflictions", "secretAfflictions", "treatWounds", "treatWoundsOptions", "battleMedicine", "potions", "otherConsumables", "breathing"] },
+            { id: "dying", label: `${MOD}.SettingsWindow.Cat.dying`, keys: ["endOnKnockout", "dropOnKnockout", "recoveryChecks"] },
+            { id: "exploration", label: `${MOD}.SettingsWindow.Cat.exploration`, keys: ["explorationEffects", "explorationRoll", "explorationRollSecret", "explorationClearOnCombat", "explorationClearOnRest", "stealthInitiative", "openNpcSheets", "partyVisionToggle", "fastHealingTime", "encounterCleanup", "tenMinuteRest"] },
+            { id: "secret", label: `${MOD}.SettingsWindow.Cat.secret`, keys: ["secretRolls", "blindWho", "blindAllSkills", "blindSkipSkills", "blindOnlySkills", "blindHiddenTokens", "hidePrivateGM", "hidePrivatePlayer"] },
+            { id: "items", label: `${MOD}.SettingsWindow.Cat.items`, keys: ["cursedBags", "doublingRings"] },
+            { id: "display", label: `${MOD}.SettingsWindow.Cat.display`, keys: ["pingButton", "effectLines", "highlightHeightened"] },
+        ],
+    });
     try {
         Terrain.registerBehaviors();
     } catch (err) {

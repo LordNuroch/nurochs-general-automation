@@ -435,6 +435,8 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 
 ## Settings
 
+**Where to find them:** Configure Settings shows only the master switch and an **Open settings** button. The button opens one window with a tab for each category, a search box across every category, a dot beside any setting changed from its default, and **All on**, **All off** and **Reset to defaults** buttons for each category. Changes apply when you press **Save changes**. Players open the same window to change their own (per-user) settings; world settings there are GM-only.
+
 | Setting | Default |
 |---|---|
 | Enable general automation | on |

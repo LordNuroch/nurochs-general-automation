@@ -1122,6 +1122,25 @@
             "AskDCTitle": "{name}: retching",
             "AskDC": "{name} is retching, but nobody knows the DC of what made them sickened. What's the DC? It's kept for next time.",
             "AskDCOk": "Set DC"
+        },
+        "SettingsWindow": {
+            "title": "Nuroch's General Automations: settings",
+            "menuName": "All settings",
+            "open": "Open settings",
+            "menuHint": "Every setting of this module, sorted into categories, with a search box, a dot beside anything changed from its default, and all on, all off and reset buttons for each category.",
+            "Cat": {
+                "saves": "Saves",
+                "damage": "Damage",
+                "results": "Results and effects",
+                "turns": "Turns and conditions",
+                "areas": "Areas and terrain",
+                "afflictions": "Afflictions and medicine",
+                "dying": "Knocked out and dying",
+                "exploration": "Exploration and encounters",
+                "secret": "Secret and blind rolls",
+                "items": "Items",
+                "display": "Display (each user)"
+            }
         }
     }
 }
