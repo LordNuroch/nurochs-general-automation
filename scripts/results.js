@@ -9,6 +9,7 @@
  * other side. A check is read from the roller's side; a save from the saver's side.
  */
 
+import * as Sources from "./sources.js";
 import { MOD, DEGREES, CONDITION_IDS, VALUED, conditionUuid, sectionsOf, inheritsFrom, rawDescription, slugOf, traitsOf, damageRollClass, healToken, esc, t, warn, tokenOf } from "./util.js";
 import { pushDestination, moveTo, actsLaterThisRound } from "./maneuvers.js";
 
@@ -434,18 +435,22 @@ function contextFor(originActor, originToken, actor, token, roll) {
     };
 }
 
-async function setConditionAtLeast(record, actor, slug, value) {
+async function setConditionAtLeast(record, actor, slug, value, source = null) {
     const existing = actor.itemTypes?.condition?.find((c) => c.slug === slug && !c.isLocked);
+    // who gave it (not for what a creature does to itself)
+    const from = source?.actor && source.actor !== actor.uuid ? source : null;
     if (existing) {
         const current = existing._source?.system?.value?.value;
         if (typeof current === "number" && value && current < value) {
             record.steps.push({ kind: "conditionValue", actor: actor.uuid, slug, value: current });
             await game.pf2e.ConditionManager.updateConditionValue(existing.id, actor, value);
+            if (from) await Sources.recordConditionSource(actor, slug, from).catch(() => {});
         }
         return;
     }
     await actor.increaseCondition(slug, value ? { value } : {});
     record.steps.push({ kind: "condition", actor: actor.uuid, slug });
+    if (from) await Sources.recordConditionSource(actor, slug, from).catch(() => {});
 }
 
 async function createEffect(record, actor, data) {
@@ -488,6 +493,10 @@ async function applyPart(record, partIn, { actor, token, self, selfToken, other,
     let part = partIn;
     const time = timing(part.duration, { self, selfToken, other, otherToken, recipient: actor });
     const originFor = () => (time?.from === "turn" ? [time.turnActor, time.turnToken] : [self, selfToken]);
+    const sourceFor = () => {
+        const [a, tk] = originFor();
+        return { actor: a?.uuid ?? null, token: tk?.uuid ?? tk?.document?.uuid ?? null, item: item?.name ?? name ?? null };
+    };
     const versus = actor === self ? [other, otherToken] : [self, selfToken];
     const said = [];
 
@@ -538,12 +547,12 @@ async function applyPart(record, partIn, { actor, token, self, selfToken, other,
 
     const whileCond = part.duration?.whileCondition;
     if (whileCond && part.conditions.some((c) => c.slug === whileCond)) {
-        for (const c of part.conditions.filter((x) => x.slug === whileCond)) await setConditionAtLeast(record, actor, c.slug, c.value);
+        for (const c of part.conditions.filter((x) => x.slug === whileCond)) await setConditionAtLeast(record, actor, c.slug, c.value, sourceFor());
         part = { ...part, conditions: part.conditions.filter((x) => x.slug !== whileCond) };
     }
     const timed = time && part.conditions.length;
     if (part.conditions.length && !timed && !rules.length) {
-        for (const c of part.conditions) await setConditionAtLeast(record, actor, c.slug, c.value);
+        for (const c of part.conditions) await setConditionAtLeast(record, actor, c.slug, c.value, sourceFor());
     } else if (part.conditions.length || rules.length) {
         const grant = part.conditions
             .filter((c) => conditionUuid(c.slug))

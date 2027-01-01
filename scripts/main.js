@@ -36,6 +36,7 @@ import * as Items from "./items.js";
 import * as DamageRows from "./damage-rows.js";
 import * as Terrain from "./terrain.js";
 import * as ClassGate from "./class-gate.js";
+import * as Sources from "./sources.js";
 
 function registerSettings() {
     const reg = (key, data) =>
@@ -142,6 +143,8 @@ function registerSettings() {
     reg("terrainFromAbilities", { type: Boolean, default: true });
     reg("terrainMoveWarnings", { type: Boolean, default: true });
     reg("pingButton", { type: Boolean, default: true, scope: "client" });
+    reg("effectSources", { type: Boolean, default: true });
+    reg("conditionDC", { type: Boolean, default: true });
     reg("effectLines", { type: String, default: "alt", scope: "client", choices: { off: `${MOD}.Settings.effectLines.off`, alt: `${MOD}.Settings.effectLines.alt`, always: `${MOD}.Settings.effectLines.always` } });
     reg("highlightHeightened", { type: Boolean, default: true, scope: "client" });
     reg("blindWho", { type: String, default: "players", choices: { players: `${MOD}.Settings.blindWho.players`, npcs: `${MOD}.Settings.blindWho.npcs`, all: `${MOD}.Settings.blindWho.all` } });
@@ -384,6 +387,7 @@ Hooks.once("ready", () => {
             WeaponTraits.clearAll(combat).catch((err) => warn("Weapon traits", err));
         }
     });
+    Sources.watchTooltips();
     Hooks.on("hoverToken", (token, hovered) => {
         if (on()) Encounter.onHoverToken(token, hovered);
     });
@@ -397,6 +401,7 @@ Hooks.once("ready", () => {
     Hooks.on("createItem", (item) => {
         if (!on() || !isActiveGM()) return;
         Extras.onCondition(item).catch((err) => warn("Knocked out", err));
+        Sources.onConditionCreated(item).catch((err) => warn("Sources", err));
         Rules.onItem(item, true).catch((err) => warn("Rules", err));
     });
     Hooks.on("deleteItem", (item) => {

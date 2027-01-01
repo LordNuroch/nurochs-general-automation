@@ -11,6 +11,7 @@
  *   on the character sheet.
  */
 
+import * as Sources from "./sources.js";
 import { MOD, setting, t, warn, esc, isActiveGM, tokenOf, slugOf, healToken } from "./util.js";
 
 const on = (key) => setting("enabled") !== false && setting(key) === true;
@@ -175,27 +176,71 @@ function clearLines() {
     lines?.destroy?.({ children: true });
     lines = null;
 }
-/** Lines from where a token's effects came from (with Alt held, or always) */
+/** Lines from where a token's effects came from, and to what it's doing to others (with Alt held, or always) */
 export function onHoverToken(token, hovered) {
     clearLines();
     const mode = setting("effectLines") ?? "alt";
     if (!hovered || mode === "off" || setting("enabled") === false) return;
     const alt = game.keyboard?.isModifierActive?.("Alt") ?? false;
     if (mode === "alt" && !alt) return;
+    const pairs = relationsOf(token);
+    if (!pairs.length) return;
     const g = new PIXI.Graphics();
-    let drew = false;
-    for (const effect of token.actor?.itemTypes?.effect ?? []) {
-        const originUuid = effect.system?.context?.origin?.token;
-        if (!originUuid) continue;
-        const origin = fromUuidSync(originUuid)?.object;
-        if (!origin || origin === token) continue;
-        g.lineStyle(3, 0xe0b45c, 0.85).moveTo(origin.center.x, origin.center.y).lineTo(token.center.x, token.center.y);
-        g.beginFill(0xe0b45c, 0.9).drawCircle(origin.center.x, origin.center.y, 6).endFill();
-        drew = true;
+    for (const { from, to, names, incoming } of pairs) {
+        const color = incoming ? 0xe0b45c : 0x5cc8e0;
+        g.lineStyle(3, color, 0.85).moveTo(from.center.x, from.center.y).lineTo(to.center.x, to.center.y);
+        g.beginFill(color, 0.9).drawCircle(from.center.x, from.center.y, 6).endFill();
+        const label = names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
+        const text = lineLabel(label, color);
+        if (text) {
+            text.anchor?.set?.(0.5, 0.5);
+            text.position.set((from.center.x + to.center.x) / 2, (from.center.y + to.center.y) / 2);
+            g.addChild(text);
+        }
     }
-    if (!drew) return;
     lines = g;
     (canvas.controls ?? canvas.interface ?? canvas.stage).addChild(g);
+}
+
+/** A label for a line, if the canvas can draw text */
+function lineLabel(label, color) {
+    const Text = foundry.canvas?.containers?.PreciseText ?? globalThis.PreciseText ?? PIXI.Text;
+    if (!Text || !label) return null;
+    try {
+        const style = Text.getTextStyle?.({ fontSize: 16, fill: color, strokeThickness: 4 }) ?? { fontSize: 16, fill: color, stroke: 0x000000, strokeThickness: 4 };
+        return new Text(label, style);
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * The lines for a hovered token: from each creature that gave it an effect or condition (incoming), and to each
+ * creature it gave one (outgoing), with the effects' names. Only tokens this user can see.
+ */
+export function relationsOf(token) {
+    const out = new Map();
+    const add = (from, to, name, incoming) => {
+        if (!from || !to || from === to || from.visible === false || to.visible === false) return;
+        const key = `${from.id}>${to.id}`;
+        const entry = out.get(key) ?? { from, to, names: [], incoming };
+        if (name && !entry.names.includes(name)) entry.names.push(name);
+        out.set(key, entry);
+    };
+    const uuid = token.document?.uuid ?? null;
+    for (const { item, token: from } of Sources.sourcedItems(token.actor)) add(quietUuid(from)?.object, token, item.name, true);
+    for (const other of canvas.tokens?.placeables ?? []) {
+        if (other === token || !other.actor) continue;
+        for (const { item, token: from } of Sources.sourcedItems(other.actor)) if (from === uuid) add(token, other, item.name, false);
+    }
+    return [...out.values()];
+}
+function quietUuid(uuid) {
+    try {
+        return uuid ? fromUuidSync(uuid) : null;
+    } catch {
+        return null;
+    }
 }
 
 /** Heightened spells on the character sheet */

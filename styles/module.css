@@ -334,3 +334,11 @@
 .nga-pc-table td { text-align: center; }
 .nga-pc-name { display: block; }
 .nga-pc-owner { display: block; font-size: 0.85em; font-weight: 400; }
+
+/* Where an effect came from (effect panel tooltip) */
+.nga-source { margin: 0.35em 0; padding: 0.3em 0.45em; border-left: 3px solid #e0b45c; background: rgba(127, 127, 127, 0.14); border-radius: 3px; font-size: 0.9em; display: flex; flex-direction: column; gap: 0.2em; }
+.nga-source-line { display: flex; align-items: baseline; gap: 0.35em; flex-wrap: wrap; }
+.nga-source-line i { opacity: 0.7; font-size: 0.85em; }
+.nga-source .nga-source-line .nga-muted { color: inherit; font-size: 1em; opacity: 0.78; }
+.nga-source-ping { text-decoration: underline dotted; cursor: pointer; font-weight: 600; }
+.nga-source .nga-retch { display: inline-flex; align-items: center; gap: 0.35em; cursor: pointer; margin-top: 0.15em; }

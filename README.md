@@ -260,6 +260,25 @@ turned off.
 - **Ping button** on chat cards, **where effects came from** (lines when you hover a token, with Alt or always), and
   **heightened spells** marked on the character sheet: each user's own settings.
 
+## Who did this to me? (effect sources and condition DCs)
+
+- **Sources:** every effect and condition can say who gave it and with what.
+  - Effects carry it already. Conditions this module applies store it when applied.
+  - Any other condition, such as one the GM drops on a token or one from PF2e's own buttons, is matched to the chat
+    message that caused it: a save the creature just rolled, or a check someone made against it (Grapple, Trip,
+    Demoralize…). Only messages from the last minute count.
+  - A condition granted by an effect shows that effect's source.
+- **In the effect panel:** hovering an effect or condition shows "From: Valeros (Grapple)". Click the name to ping and
+  pan to that creature. Players see "an unseen creature" for a hidden token or one whose name they can't see.
+- **Hover lines (Alt, or always):** both ways now. Gold lines come from whoever is affecting the hovered creature; blue
+  lines go to whoever it's affecting. Each line is labelled with the effect, so Alt-hovering a grabbed character shows
+  who's grappling them, and Alt-hovering the grappler shows everyone it holds. Tokens you can't see get no line.
+- **Condition DCs:** a condition caused by a save keeps that save's DC, shown in its tooltip. Players see it only when
+  PF2e would show the DC (a player-owned source, or the "show DCs" setting).
+- **Retch:** sickened gets a **Retch** button in its tooltip, for its owner. It's one action (the action tracker counts
+  it): a Fortitude save against the stored DC. A success lowers sickened by 1, a critical success by 2. If nobody knows
+  the DC, the GM is asked once and the answer is kept.
+
 ## Items and odds and ends
 
 - **Critical specialization and runes, with choices:** shock (pick two creatures within 10 feet), axe (pick the
@@ -477,6 +496,8 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Fast healing as time passes | on |
 | Ping button on chat cards (each user) | on |
 | Show where effects came from (each user) | with Alt |
+| Show where effects came from (effect panel, labels, both-way lines) | on |
+| Condition DCs (and Retch) | on |
 | Mark heightened spells (each user) | on |
 | Damage rows on damage cards | on |
 | Hide the system's damage buttons when rows show | on |

@@ -407,6 +407,14 @@
             "secretAfflictions": {
                 "name": "Secret afflictions",
                 "hint": "Hides poisons, diseases and curses from players. Players still get asked to roll their own saves, but the prompt and the roll only name the save (the DC shows only if PF2e's \"show DCs\" setting is on). The stage damage rolls and notes go to the GM only, and the effect is hidden (no token icon, shown as unidentified). NPC saves are rolled blind. Off by default."
+            },
+            "effectSources": {
+                "name": "Show where effects came from",
+                "hint": "Hovering an effect or condition in PF2e's effect panel shows who gave it and with what (\"From: Valeros (Grapple)\"); click the name to ping that creature. Conditions this module applies remember their source, and any other condition is matched to the save or check that caused it. Alt-hovering a token draws lines both ways: gold from whoever is affecting it, blue to whoever it's affecting, labelled with the effect."
+            },
+            "conditionDC": {
+                "name": "Condition DCs",
+                "hint": "A condition caused by a save keeps that save's DC, shown in its tooltip (to players only when PF2e would show the DC). Sickened gets a Retch button: one action, a Fortitude save against that DC, lowering sickened by 1 (2 on a critical success). If nobody knows the DC, the GM is asked once."
             }
         },
         "Degree": {
@@ -1099,6 +1107,21 @@
                 "class": "Class",
                 "reaction": "Reactions"
             }
+        },
+        "Sources": {
+            "From": "From",
+            "Unknown": "an unseen creature",
+            "Ping": "Ping this creature",
+            "DC": "DC {dc}",
+            "Retch": "Retch (1 action)",
+            "RetchDC": "Retch (1 action, DC {dc})",
+            "RetchLabel": "Retch",
+            "NoDC": "No DC for this sickened condition yet, and no GM could give one.",
+            "RetchLower": "{name} retches: sickened {value}.",
+            "RetchGone": "{name} retches and is no longer sickened.",
+            "AskDCTitle": "{name}: retching",
+            "AskDC": "{name} is retching, but nobody knows the DC of what made them sickened. What's the DC? It's kept for next time.",
+            "AskDCOk": "Set DC"
         }
     }
 }

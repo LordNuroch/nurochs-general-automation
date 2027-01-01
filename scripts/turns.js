@@ -124,6 +124,7 @@ export function costOf(message) {
         const cost = costFromTime(spell.system?.time?.value);
         return { label: spell.name, cost: cost ?? 0 };
     }
+    if (type === "saving-throw" && options.includes("action:retch")) return { label: t("Sources.RetchLabel"), cost: 1 };
     if (type && type !== "self-effect") return null;
     if (message.rolls?.length > 0 && origin?.type !== "consumable") return null;
     if (!item) return null;
