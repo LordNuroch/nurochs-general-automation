@@ -158,7 +158,7 @@ export async function applyRow({ messageId, tokenUuid, how, splash = false, adde
     }
     if (how === "heal") {
         const amount = Math.max(0, Math.abs(roll.total) + (Number(addend) || 0));
-        const taken = await engine?.captureTaken(token.actor, () => token.actor.applyDamage({ damage: -amount, token, skipIWR: true, rollOptions: new Set(), shieldBlockRequest: false }));
+        const taken = await engine?.captureTaken(token.actor, () => token.actor.applyDamage({ damage: -amount, token, skipIWR: true, rollOptions: new Set(), shieldBlockRequest: false }), { row: message });
         await engine?.markApplied(message, token, { amount: -amount, how, taken, rowKey });
         return true;
     }
@@ -241,10 +241,21 @@ if (globalThis.NurochEngine) globalThis.NurochEngine.removeTarget = removeTarget
 const canManage = (message) => game.user.isGM || message.isAuthor;
 const shieldOn = new Set(); // this user's Shield Block toggles: `${message}|${token}`
 
+/** A "damage taken" card that only repeats a damage card's row stays out of the chat (the row shows it, with undo) */
+function hideTaken(message, root) {
+    const rowCard = message.flags?.[MOD]?.rowTaken;
+    if (!rowCard || setting("hideTakenCards") === false || setting("damageRows") === false) return false;
+    if (!game.messages?.get?.(rowCard)) return false; // the damage card is gone: this is the only record
+    root.classList.add("nga-taken-hidden");
+    root.style.display = "none";
+    return true;
+}
+
 export function onRender(message, html) {
     if (setting("enabled") === false) return;
     const root = html instanceof HTMLElement ? html : html?.[0];
     if (!root) return;
+    if (hideTaken(message, root)) return;
     try {
         if (isRowCard(message) && setting("damageRows") !== false) renderRows(message, root);
         else renderRetarget(message, root);

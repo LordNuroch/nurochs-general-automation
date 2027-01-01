@@ -110,6 +110,7 @@ function registerSettings() {
     reg("explorationClearOnRest", { type: Boolean, default: true });
     reg("stealthInitiative", { type: Boolean, default: false });
     reg("damageRows", { type: Boolean, default: true });
+    reg("hideTakenCards", { type: Boolean, default: true });
     reg("hideSystemDamageButtons", { type: Boolean, default: true });
     reg("damageTotal", { type: Boolean, default: true });
     reg("autoApplyDamage", { type: String, default: "all", choices: { off: `${MOD}.Settings.autoApplyDamage.off`, gm: `${MOD}.Settings.autoApplyDamage.gm`, npc: `${MOD}.Settings.autoApplyDamage.npc`, all: `${MOD}.Settings.autoApplyDamage.all` } });
@@ -171,7 +172,7 @@ Hooks.once("init", () => {
         title: `${MOD}.SettingsWindow.title`,
         categories: [
             { id: "saves", label: `${MOD}.SettingsWindow.Cat.saves`, keys: ["promptPlayerSaves", "autoRollPlayerSaves", "savePromptGM", "rollNpcSaves", "privateNpcSaves", "secretSaveOutcomes", "showDcToPlayers", "hideSaveCards", "playerSaveCards", "rollTools", "retargetButton", "followTargets", "itemSaveButton", "secretActionCards"] },
-            { id: "damage", label: `${MOD}.SettingsWindow.Cat.damage`, keys: ["damageRows", "hideSystemDamageButtons", "damageTotal", "autoApplyDamage", "autoRollStrikeDamage", "applyPersistentEachTurn", "persistentRecovery", "assistedRecovery"] },
+            { id: "damage", label: `${MOD}.SettingsWindow.Cat.damage`, keys: ["damageRows", "hideTakenCards", "hideSystemDamageButtons", "damageTotal", "autoApplyDamage", "autoRollStrikeDamage", "applyPersistentEachTurn", "persistentRecovery", "assistedRecovery"] },
             { id: "results", label: `${MOD}.SettingsWindow.Cat.results`, keys: ["abilityResults", "skillResults", "announceResults", "selfEffects", "actionEffects", "strikeNotes", "maneuvers", "monsterFollowUps", "monsterAuras", "auraTargets", "auraMovement", "incapacitation", "demoralizeLanguage", "immunities", "effectSources", "conditionDC", "classGate"] },
             { id: "turns", label: `${MOD}.SettingsWindow.Cat.turns`, keys: ["reduceConditions", "ongoingSaves", "sustainCheck", "readiedActions", "actionTracker", "trackerCountMoves", "trackerPanel", "flatChecks", "selfFlatChecks", "allSpellsAuditory", "weaponSweep", "weaponBackswing", "weaponForceful", "weaponTwin"] },
             { id: "areas", label: `${MOD}.SettingsWindow.Cat.areas`, keys: ["autoPlaceAreas", "cleanupAreas", "terrainHazards", "terrainBalance", "terrainIgnoreFromText", "terrainFromAbilities", "terrainMoveWarnings"] },

@@ -286,6 +286,10 @@
                 "name": "Damage rows on damage cards",
                 "hint": "A row per target with ½, ×1, ×2 and Heal buttons. With a basic save, each row suggests the button for that creature's result. Rows show when damage was applied."
             },
+            "hideTakenCards": {
+                "name": "Hide \"takes damage\" cards the rows already show",
+                "hint": "When damage is applied from a damage card's row (by a button or automatically), the system's \"X takes 21 damage\" card only repeats the row's −21, so it's kept out of the chat. Cards that say more (weakness or resistance, a shield, persistent damage, notes) still show. Undo is on the row."
+            },
             "hideSystemDamageButtons": {
                 "name": "Hide the system's damage buttons when rows show",
                 "hint": "The card's own Damage, Half, Double and Heal buttons are hidden while the rows are there."
@@ -870,6 +874,9 @@
             "Devoured": "Flat check {value}: the bag devours the {item}.",
             "DevourReach": "Flat check {value}: the {bag} tries to devour what reached in (GM's call).",
             "RingsPrompt": "Which weapon is in the hand with the golden ring?"
+        },
+        "SelfEffect": {
+            "Applying": "Applying the effect…"
         },
         "Rows": {
             "Title": "Damage",

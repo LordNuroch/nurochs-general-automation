@@ -38,6 +38,11 @@ When a spell or action with an area is used (a spell's burst, an impulse's cone,
 Areas clean themselves up:
 
 - **Instant areas** are removed a few seconds after every creature inside has its save and the damage is rolled, or at the end of the caster's turn at the latest.
+  A creature whose damage row has been applied counts as done, and creatures the save doesn't apply to aren't waited
+  for. (1.19.3) For a feat or ability, only the area's own duration keeps it longer ("the cloud lasts for 1 minute",
+  "lasting 5 rounds", a Duration line): a condition's, an immunity's or a recharge's ("blinded for 1 minute",
+  "temporarily immune for 10 minutes", "can't use it again for 1d4 rounds") doesn't. Solar Detonation, breath weapons
+  and about 70 feats and 220 monster abilities were kept for up to 100 rounds because of this.
 - **Lasting areas** count the caster's turns. "Until the end of your next turn" goes away then unless Sustained; "1 minute" lasts 10 rounds.
 - **The card's buttons:** **Place area** (or Place again), **Sustain** and **Remove area**.
 - **Shortcut:** **Shift+Delete** removes the last area you placed (it can be changed in Configure Controls).
@@ -122,6 +127,10 @@ What PF2e Target Helper did, built in. With these on, you don't need Target Help
   add or take off a number first (the system's own Shift-click). A shield button asks for Shield Block with the raised
   shield (the system always blocks with the raised one). The GM gets an undo button on applied rows, and undoing from
   the system's "damage taken" card clears the row too.
+- **"Takes damage" cards (1.19.2):** when damage is applied from a row (a button, or auto-apply), the system's own
+  "X takes 21 damage" card only repeats the row's −21, so it's kept out of the chat. A card that says more (weakness or
+  resistance, a shield, persistent damage, notes, a troop losing a segment) still shows, and so does any card whose damage
+  card has been deleted. Undo is on the row. Setting: "Hide "takes damage" cards the rows already show" (on).
 - **Apply all:** applies every row as suggested; rows waiting for a save are left.
 - **Splash damage:** bombs and other splash weapons get a second set of rows for the creatures within 5 feet of the
   target, with the splash damage (or the target alone with a bomber's "splash only the target"). Auto-apply covers
@@ -364,8 +373,10 @@ turned off.
 
 When you use an action or feat that gives you an effect (a stance, Rage, Channel Elements, Raise a Shield…), the
 effect goes on right away, as if you'd clicked the card's Apply Effect button. A stance or aura that's already on isn't
-stacked; a short effect is replaced. Choices on the effect, like the kinetic aura's size, are still asked. Setting:
-"Apply self-effects automatically".
+stacked; a short effect is replaced. Choices on the effect, like the kinetic aura's size, are still asked, once: while
+the effect goes on, the card's button reads "Applying the effect…", so neither a click nor another module that presses
+the button for you (PF2e Automations does) can apply it and ask a second time (1.19.1). Closing the prompt puts the
+button back. Setting: "Apply self-effects automatically".
 
 ## For players
 
@@ -562,6 +573,7 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Roll Strike damage on a hit | everyone's Strikes |
 | Secret actions with saves get a public card | on |
 | Set targets button | on |
+| Hide "takes damage" cards the rows already show | on |
 | Call for a check (GM tool) | on |
 | Cards follow your targets | on |
 | Saving throw button on feat and ability sheets (GM) | on |

@@ -4,7 +4,33 @@
  * would. Moved here from Nuroch's Class Automation (which asks this file, so its own follow-ups wait for it).
  */
 
-import { MOD, setting, warn } from "./util.js";
+import { MOD, setting, warn, t } from "./util.js";
+
+const APPLY_BUTTON = "button[data-action=applyEffect], button[data-action=apply-effect]";
+
+/**
+ * Take the card's "Apply Effect" button away while the effect goes on. An effect that asks something first (the kinetic
+ * aura's size) keeps its prompt open, and a click on the button meanwhile (the player's, or another module that
+ * presses it for you, like PF2e Automations) would apply it, and ask, a second time.
+ */
+function holdButton(message) {
+    const label = t("SelfEffect.Applying");
+    for (const button of document.querySelectorAll?.(`[data-message-id="${message.id}"] ${APPLY_BUTTON}`) ?? []) {
+        const span = document.createElement("span");
+        span.className = "effect-applied nga-effect-applying";
+        span.textContent = label;
+        button.replaceWith(span);
+    }
+    const container = document.createElement("div");
+    container.innerHTML = message.content ?? "";
+    const button = container.querySelector(APPLY_BUTTON);
+    if (!button) return null;
+    const span = document.createElement("span");
+    span.className = "effect-applied nga-effect-applying";
+    span.textContent = label;
+    button.replaceWith(span);
+    return message.update({ content: container.innerHTML }).catch((err) => warn("Could not update the card", err));
+}
 
 const SELF_EFFECT_TRAITS = () => CONFIG.PF2E?.effectTraits ?? {};
 /** One application per card, whoever asks first (this module's hook or Class Automation) */
@@ -34,6 +60,8 @@ export async function applySelfEffect(message) {
         await actor.deleteEmbeddedDocuments("Item", copies.map((e) => e.id)).catch((err) => warn("Could not replace the old effect", err));
     }
 
+    const original = message.content ?? "";
+    const held = holdButton(message);
     const traits = (item.system?.traits?.value ?? []).filter((tr) => tr in SELF_EFFECT_TRAITS());
     const token = message.token ?? actor.getActiveTokens?.(true, true)?.[0] ?? null;
     const source = foundry.utils.mergeObject(effect.toObject(), {
@@ -49,14 +77,21 @@ export async function applySelfEffect(message) {
     });
     foundry.utils.setProperty(source, "_stats.compendiumSource", effect.uuid);
     // Choices on the effect (the kinetic aura's size, Thermal Nimbus's damage type…) are asked here by the system
-    const created = (await actor.createEmbeddedDocuments("Item", [source])) ?? [];
+    let created = [];
+    try {
+        created = (await actor.createEmbeddedDocuments("Item", [source])) ?? [];
+    } finally {
+        await held;
+        // cancelled (the prompt closed) or failed: the button comes back
+        if (!created.length) await message.update({ content: original }).catch(() => {});
+    }
     if (!created.length) return null;
 
     // Same as the system: the card's button becomes "Effect applied"
     try {
         const container = document.createElement("div");
-        container.innerHTML = message.content ?? "";
-        const button = container.querySelector("button[data-action=applyEffect], button[data-action=apply-effect]");
+        container.innerHTML = original;
+        const button = container.querySelector(APPLY_BUTTON);
         if (button) {
             const span = document.createElement("span");
             span.className = "effect-applied";

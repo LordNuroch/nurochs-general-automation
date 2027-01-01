@@ -266,14 +266,41 @@ async function applyRoll(damage, token, { message = null, item = null, origin = 
         outcome: ctx?.outcome,
     };
     if (message) params[SHIELD_HINT] = message.id;
-    const taken = await captureTaken(actor, () => clone.applyDamage(params));
+    const taken = await captureTaken(actor, () => clone.applyDamage(params), { row: message });
     await markApplied(message, token, { amount: damage.total, how, taken, rowKey });
     return damage.total;
 }
 
-/** Run a damage application and return the id of the "damage taken" card it posted (for undo from the row) */
-async function captureTaken(actor, fn) {
+/**
+ * A "damage taken" card that says nothing the damage card's row doesn't (no weakness or resistance, no shield, no
+ * persistent damage, no notes): it only repeats the row's "−21"
+ */
+function plainTaken(data) {
+    const flags = data?.flags?.pf2e ?? {};
+    const applied = flags.appliedDamage;
+    if (!applied || applied.shield || (applied.persistent ?? []).length) return false;
+    if (String(data.flavor ?? "").trim()) return false;
+    const content = String(data.content ?? "");
+    if (/class="iwr"|class="persistent"/.test(content)) return false;
+    // one statement ("X takes 21 damage."): a shield, a troop threshold or instant death adds another
+    const statements = content.match(/<span class="statements">([\s\S]*?)<\/span>\s*(?:<span|<button|<section|<\/section)/)?.[1] ?? "";
+    const text = statements.replace(/<[^>]+>/g, "").trim();
+    return (text.match(/[.!](?:\s|$)/g) ?? []).length <= 1;
+}
+
+/**
+ * Run a damage application and return the id of the "damage taken" card it posted (for undo from the row). With
+ * `row` (the damage card whose row records it), a card that only repeats the row is marked to stay out of the chat.
+ */
+async function captureTaken(actor, fn, { row = null } = {}) {
     let takenId = null;
+    const hideIt = !!row && ctxOf(row)?.type === "damage-roll" && setting("damageRows") !== false && setting("hideTakenCards") !== false;
+    const preId = hideIt
+        ? Hooks.on("preCreateChatMessage", (doc, data) => {
+              if (doc.flags?.pf2e?.appliedDamage?.uuid !== actor.uuid || doc.flags?.[MOD]?.rowTaken) return;
+              if (plainTaken({ flags: doc.flags, content: doc.content ?? data?.content, flavor: doc.flavor ?? data?.flavor })) doc.updateSource({ [`flags.${MOD}.rowTaken`]: row.id });
+          })
+        : null;
     const hookId = Hooks.on("createChatMessage", (m) => {
         if (!takenId && m.flags?.pf2e?.appliedDamage?.uuid === actor.uuid) takenId = m.id;
     });
@@ -281,6 +308,7 @@ async function captureTaken(actor, fn) {
         await fn();
     } finally {
         Hooks.off("createChatMessage", hookId);
+        if (preId !== null) Hooks.off("preCreateChatMessage", preId);
     }
     return takenId;
 }
@@ -964,10 +992,30 @@ function areaSpecs(item) {
 }
 
 /** How long an area stays: instant, or a number of the caster's turn ends (Sustain resets it) */
+/**
+ * What a feat's or ability's text says about how long its area lasts. Only an explicit Duration line, or sentences about
+ * the area itself ("the area remains…", "the cloud lasts for 1 minute"): a condition's or an immunity's duration
+ * ("blinded for 1 minute", "temporarily immune for 10 minutes") isn't the area's, nor are the results and heightening.
+ */
+function areaDurationText(item) {
+    const raw = rawDescription(item);
+    const explicit = raw.match(/<strong>\s*Duration\s*<\/strong>\s*([^<]+)/i)?.[1];
+    if (explicit) return explicit;
+    // the frequency, trigger, requirements and cost lines aren't about the area either
+    const main = raw.split(/<strong>\s*(?:Critical Success|Success|Failure|Critical Failure|Level \(|Heightened)/i)[0]
+        .replace(/<p>\s*<strong>\s*(?:Frequency|Trigger|Requirements?|Cost|Prerequisites?)\s*<\/strong>[\s\S]*?<\/p>/gi, " ");
+    const body = stripTags(main);
+    const sentences = body.split(/(?<=[.!?])\s+/);
+    const areaWord = /\b(?:area|burst|cone|emanation|line|wall|cloud|field|zone|terrain|aura|canvas|fog|mist|smoke)\b|\bsustain/i;
+    // "the barrier lasts for 1 minute", "the effect persists…": something left there; not temporary HP wearing off
+    const lasting = (x) => /\b(?:lasts?|persists?|remains?|vanish(?:es)?|disappears?|dissipates?|crumbles?)\b/i.test(x) && !/temporary Hit Points/i.test(x);
+    return sentences.filter((x) => (areaWord.test(x) || lasting(x)) && !/\bimmune\b/i.test(x) && !/\b(?:becomes?|be|is|are)\s+(?:@UUID\[[^\]]*\]\{)?(?:blinded|dazzled|frightened|sickened|slowed|stunned|clumsy|enfeebled|stupefied|drained|off-guard|immobilized|fascinated|confused|deafened|prone|grabbed|restrained)\b/i.test(x)).join(" ");
+}
+
 function areaLifetime(item) {
     const text = item?.type === "spell"
         ? `${item.system?.duration?.value ?? ""} ${item.system?.duration?.sustained ? "sustain" : ""}`
-        : stripTags(rawDescription(item));
+        : areaDurationText(item);
     const lower = text.toLowerCase();
     const sustainable = /\bsustain/.test(lower);
     const minutes = Number(lower.match(/(\d+)\s*minutes?/)?.[1]) || null;
@@ -1495,18 +1543,24 @@ async function checkInstantResolved(message) {
     for (const region of regions) {
         const placed = region.flags[MOD].placed;
         const card = game.messages.get(placed.message);
-        const targets = resolveTokens(card?.flags?.[MOD]?.targets ?? card?.flags?.[SPELL_MOD]?.targets ?? toolbeltData(card)?.targets ?? []);
+        const request = saveRequestOf(card);
+        const saveItem = request?.item ?? card?.item ?? null;
+        // creatures the save doesn't apply to (immune, a mindless creature against a mental effect…) never roll it
+        const targets = resolveTokens(card?.flags?.[MOD]?.targets ?? card?.flags?.[SPELL_MOD]?.targets ?? card?.flags?.[CLASS_MOD]?.areaTargets ?? toolbeltData(card)?.targets ?? [])
+            .filter((tok) => !exemptFromSave(saveItem, tok.actor));
         if (!targets.length) continue;
         const list = game.messages.contents;
         const start = list.indexOf(card);
         const after = list.slice(start);
         const sameItem = (m) => (originOf(m)?.uuid ?? m.item?.uuid) === uuid;
+        // its damage was applied from a row: it's done with this area whatever happened to its save
+        const damaged = (tok) => after.some((m) => sameItem(m) && ctxOf(m)?.type === "damage-roll" && !!m.flags?.[MOD]?.applied?.[tok.id]);
         const saved = (tok) =>
             after.some((m) => sameItem(m) && ctxOf(m)?.type === "saving-throw" && (tokenOfSaveMessage(m)?.id === tok.id)) ||
             Object.values(toolbeltData(card)?.saveVariants ?? {}).some((v) => v?.saves?.[tok.id]) ||
             !!storedSaves(card)[tok.id]?.success;
-        const needsSave = !!saveRequestOf(card);
-        if (needsSave && !targets.every(saved)) continue;
+        const needsSave = !!request;
+        if (needsSave && !targets.every((tok) => saved(tok) || damaged(tok))) continue;
         if (placed.damage && !after.some((m) => sameItem(m) && ctxOf(m)?.type === "damage-roll")) continue;
         // give the automation a moment to finish applying, then tidy up
         setTimeout(() => region.delete().catch(() => {}), 4000);
@@ -2058,6 +2112,11 @@ async function onUpdateChatMessage(message, changes) {
     }
     const storedChanged = !!(changes?.flags?.[MOD]?.saves || changes?.flags?.[SPELL_MOD]?.saves || changes?.flags?.[CLASS_MOD]?.saves || changes?.flags?.[RTH]?.saves?.targets);
     if (changes?.flags?.[TOOLBELT]?.targetHelper?.saveVariants || storedChanged) checkInstantResolved(message).catch((err) => warn("Areas", err));
+    // a damage row applied: the area's card may be done
+    if (changes?.flags?.[MOD]?.applied && ctxOf(message)?.type === "damage-roll") {
+        const group = isSpellMessage(message) ? message : groupOfAny(message);
+        if (group) checkInstantResolved(group).catch((err) => warn("Areas", err));
+    }
 }
 
 function registerSettings() {
@@ -2087,7 +2146,7 @@ const api = {
     adjustStoredSave, rthOutcome, rollSaveQuietly, writeTargetHelperSave, targetsFor, quietSaveFilters,
     placeAreaShape: (spec, originDoc, name) => placeAreaInteractively(spec, originDoc, name), tokensInShape, shapeContains,
     createArea: (args) => createAreaRegion(args),
-    breakdownHtml, degreeLabel, groupOfAny, gmRollSave, captureTaken, rowListeners, heroPointsOf, spendHeroPoint, askAdjustment, adjustedResult, markApplied, savesInText, isPlayerCreature, exemptFromSave, promptPlayerSaves, rollNpcSaves,
+    breakdownHtml, degreeLabel, groupOfAny, gmRollSave, captureTaken, plainTaken, areaLifetime, checkInstantResolved, rowListeners, heroPointsOf, spendHeroPoint, askAdjustment, adjustedResult, markApplied, savesInText, isPlayerCreature, exemptFromSave, promptPlayerSaves, rollNpcSaves,
     // shared with Spell Automation, which calls these instead of keeping its own copies
     applyRoll, groupEnd, groupOf, isSpellCastMessage, isSpellMessage, messagesAround, rawDescription, resolveTokens, rthOn, rthRows,
     rthSetting, sameSpell, saveFor, spellOf, targetHelperOn, tokenOfSaveMessage, toolbeltData,
