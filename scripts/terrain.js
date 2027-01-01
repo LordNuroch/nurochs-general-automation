@@ -19,7 +19,7 @@
  * - Areas from abilities and spells that create terrain get these behaviors (spells through Spell Automation).
  */
 
-import { MOD, setting, t, esc, warn, log, isActiveGM, askOwner, rollSave, damageRollClass, rawDescription, slugOf, tokenOf, CONDITION_IDS } from "./util.js";
+import { MOD, setting, t, esc, warn, log, isActiveGM, askOwner, rollSave, damageRollClass, rawDescription, slugOf, tokenOf, CONDITION_IDS, healToken } from "./util.js";
 
 export const TERRAIN = `${MOD}.terrain`;
 export const BALANCE = `${MOD}.balance`;
@@ -48,7 +48,17 @@ export function inside(region, point) {
 }
 
 /** Does this behavior's terrain apply to this token moving this way? */
+/** The kind of creature an area affects: every creature, living ones, undead ones or breathing ones */
+export function creatureFits(system, actor) {
+    const kind = system?.creatures ?? "all";
+    if (kind === "all" || !actor) return true;
+    const mode = actor.modeOfBeing ?? ((actor.traits?.has?.("undead") || (actor.system?.traits?.value ?? []).includes("undead")) ? "undead" : (actor.traits?.has?.("construct") || (actor.system?.traits?.value ?? []).includes("construct")) ? "construct" : "living");
+    if (kind === "undead") return mode === "undead";
+    return mode === "living";
+}
+
 export function appliesTo(system, token, action = "walk") {
+    if (!creatureFits(system, token?.actor)) return false;
     const movement = system.movement ?? "ground";
     if (movement === "ground" && GROUND_ACTIONS_SKIP.has(action)) return false;
     if (movement === "flying" && action !== "fly") return false;
@@ -97,6 +107,8 @@ export function registerBehaviors() {
                 dc: new fields.NumberField({ required: false, nullable: true, initial: null, integer: true, min: 0, label: L("dc.name") }),
                 basic: new fields.BooleanField({ initial: true, label: L("basic.name") }),
                 once: new fields.StringField({ required: true, initial: "none", choices: { none: L("once.none"), turn: L("once.turn"), round: L("once.round") }, label: L("once.name") }),
+                creatures: new fields.StringField({ required: true, initial: "all", choices: { all: L("creatures.all"), living: L("creatures.living"), undead: L("creatures.undead"), breathing: L("creatures.breathing") }, label: L("creatures.name"), hint: L("creatures.hint") }),
+                heal: new fields.BooleanField({ initial: false, label: L("heal.name"), hint: L("heal.hint") }),
             };
         }
 
@@ -206,6 +218,19 @@ export async function hazardHit(behavior, token, times, why) {
         times = 1;
     }
     const name = sys.label || behavior.name || t("Terrain.Hazardous");
+    if (!creatureFits(sys, token.actor)) return null;
+    // a healing area (Field of Life, Tree of Life): Hit Points instead of damage, no save
+    if (sys.heal) {
+        let healed = 0;
+        try {
+            const roll = await new Roll(formula.replace(/\[[^\]]*\]/g, "")).evaluate();
+            healed = await healToken(token, roll.total);
+            await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ token }), content: `<div class="nga-note"><div class="nga-note-title">${esc(t("Terrain.HealTitle", { name, target: token.name }))}</div><ul class="nga-lines"><li>${esc(t("Terrain.Healed", { amount: healed, roll: roll.total }))}</li></ul></div>`, flags: { [MOD]: { display: true, terrain: true } } });
+        } catch (err) {
+            warn(`Healing area: could not roll ${formula}`, err);
+        }
+        return { degree: null, mult: 0, healed };
+    }
     let degree = null;
     let mult = 1;
     if (sys.save && sys.save !== "none" && Number.isFinite(sys.dc)) {
@@ -610,9 +635,10 @@ export function terrainFromText(item, { rank = null, rollData = {} } = {}) {
 }
 
 /** GM: give a placed area the terrain behaviour, and make the area last as long as the terrain does */
-export async function attachTerrain(region, spec, { name, creator = null, dc = null } = {}) {
+export async function attachTerrain(region, spec, { name, creator = null, dc = null, another = false } = {}) {
     if (!region || !spec) return null;
-    if ((region.behaviors ?? []).some((b) => b.type === TERRAIN && b.flags?.[MOD]?.auto)) return null;
+    // one automatic behaviour per area, unless the caller adds a second on purpose (Field of Life: heal and harm)
+    if (!another && (region.behaviors ?? []).some((b) => b.type === TERRAIN && b.flags?.[MOD]?.auto)) return null;
     const hazard = spec.hazard;
     const system = {
         label: name ?? "",
@@ -630,6 +656,8 @@ export async function attachTerrain(region, spec, { name, creator = null, dc = n
         dc: hazard?.save && hazard.save !== "none" ? dc : null,
         basic: !!hazard?.basic,
         once: hazard?.once ?? "none",
+        creatures: hazard?.creatures ?? "all",
+        heal: !!hazard?.heal,
     };
     const [behavior] = (await region.createEmbeddedDocuments("RegionBehavior", [{ type: TERRAIN, name: name ?? t("Terrain.TypeTerrain"), system, flags: { [MOD]: { auto: true } } }]).catch((err) => {
         warn("Terrain: could not add the behaviour", err);

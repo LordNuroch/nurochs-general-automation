@@ -12,6 +12,18 @@ Automation and Class Automation need it.
 The GM's client does the work, so a GM has to be logged in. Players always roll their own saves: they get a prompt
 with a Roll button. NPC saves are rolled for them (privately, by default).
 
+## Lasting areas (1.18.0)
+
+Pieces Spell Automation uses for spells whose area keeps working, open to other modules through the API:
+
+- The terrain behaviour has two new fields: **Creatures** (all, living, undead or breathing) and **Heal** (the formula
+  heals instead of dealing damage, with a short card).
+- `api.terrain.attachTerrain(region, spec, {another})` adds a second hazard to a region that already has one.
+- `api.createArea(...)` places an area from code, and the hook `ngaAreaSustained(region, message)` fires when an area
+  is sustained.
+- A spell can ask for its area to add no targets (`flags["pf2e-spell-auto-apply"].noTargets`), so casting a zone-only
+  spell asks no saves.
+
 ## Placing areas
 
 When a spell or action with an area is used (a spell's burst, an impulse's cone, a feat's line), placing it starts right away:

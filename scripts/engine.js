@@ -1269,6 +1269,12 @@ async function createAreaRegion({ shape, spec, message, item, actor }) {
 /** Record the creatures inside as the targets (ours, the user's and Target Helper's) */
 async function targetCreaturesIn(shape, message, casterDoc) {
     let tokens = tokensInShape(shape, casterDoc);
+    // An area that does nothing when it's placed (only to creatures that start a turn in it or enter it): no targets,
+    // so no saves are asked now (Spell Automation's lasting areas)
+    if (message?.flags?.[SPELL_MOD]?.noTargets) {
+        if (message?.isAuthor || game.user.isGM) await message.update({ [`flags.${MOD}.awaitingArea`]: false }).catch(() => {});
+        return [];
+    }
     // Class Automation (Necromancer): the thrall the spell used is gone, and Bony Barrage's bone armor spares you and your allies
     const classFlags = message?.flags?.[CLASS_MOD] ?? {};
     const usedThrall = classFlags.thrallUse?.tokenUuid;
@@ -1447,6 +1453,8 @@ async function sustainArea(region) {
         return;
     }
     await region.update({ [`flags.${MOD}.placed.turnsLeft`]: casterTurn ? 2 : 1 });
+    // Spell Automation deals a spell's "when you Sustain" damage
+    Hooks.callAll("ngaAreaSustained", region, placed.message ? game.messages.get(placed.message) : null);
 }
 
 /** GM: end of a creature's turn — its instant areas go, its timed areas count down */
@@ -2077,6 +2085,7 @@ const api = {
     storedSaves, saveRequestsOf, rollExtraSave, isUseMessage, adjustCheckMessage, adjustedResult, rerollStoredSave,
     adjustStoredSave, rthOutcome, rollSaveQuietly, writeTargetHelperSave, targetsFor, quietSaveFilters,
     placeAreaShape: (spec, originDoc, name) => placeAreaInteractively(spec, originDoc, name), tokensInShape, shapeContains,
+    createArea: (args) => createAreaRegion(args),
     breakdownHtml, degreeLabel, groupOfAny, gmRollSave, captureTaken, rowListeners, heroPointsOf, markApplied, savesInText, isPlayerCreature, exemptFromSave, promptPlayerSaves, rollNpcSaves,
     // shared with Spell Automation, which calls these instead of keeping its own copies
     applyRoll, groupEnd, groupOf, isSpellCastMessage, isSpellMessage, messagesAround, rawDescription, resolveTokens, rthOn, rthRows,

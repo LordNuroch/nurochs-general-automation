@@ -1008,8 +1008,22 @@
                 "fallHeight": {
                     "name": "Fall height (feet)",
                     "hint": "For a narrow surface: how far a creature falls (half that in bludgeoning damage). 0: it falls prone only."
+                },
+                "creatures": {
+                    "name": "Creatures affected",
+                    "hint": "Which creatures the damage or healing applies to.",
+                    "all": "Every creature",
+                    "living": "Living creatures",
+                    "undead": "Undead",
+                    "breathing": "Breathing creatures"
+                },
+                "heal": {
+                    "name": "Heals instead",
+                    "hint": "The formula is Hit Points regained (no save), not damage."
                 }
-            }
+            },
+            "HealTitle": "{name}: {target}",
+            "Healed": "Regains {amount} Hit Points (rolled {roll})."
         },
         "Care": {
             "RecoveryTitle": "Recovery check: {name}",
