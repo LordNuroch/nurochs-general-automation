@@ -1,4 +1,4 @@
-/* Nuroch's General Automations. The look follows UI-GUIDELINES.md: shared colours below, one row style for
+/* Nuroch's General Automation. The look follows UI-GUIDELINES.md: shared colours below, one row style for
    lists of creatures, one button size, result tags, muted ink instead of faded text. */
 :root {
     --nga-row-a: #efe6d2;

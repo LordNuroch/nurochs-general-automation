@@ -7,7 +7,7 @@
  * - "Choose one of the following" (Debilitating Strike's debilitations and the like): you're asked which, and it's
  *   applied to your target for the time the text gives.
  *
- * Abilities with a check or a save are handled where the roll is (abilities.js); reactions by the Reaction Prompter.
+ * Abilities with a check or a save are handled where the roll is (abilities.js); reactions by the Reaction Automation.
  */
 
 import { MOD, setting, t, warn, esc, isActiveGM, asGM, onGM, tokenOf, slugOf } from "./util.js";

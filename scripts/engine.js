@@ -1,5 +1,5 @@
 /**
- * Nuroch's General Automations: the save and area engine (moved here from PF2e Nuroch's Spell Automation).
+ * Nuroch's General Automation: the save and area engine (moved here from Nuroch's Spell Automation).
  *
  * For any card that asks for a save (spells, actions, feats, NPC abilities, poisons and other items):
  * - prompts players to roll their own saves, rolls NPCs' saves, and keeps the results on the card (the Saves list);
@@ -2010,7 +2010,7 @@ function onPreCreateChatMessage(message, _data, _options, userId) {
     }
 }
 
-/** The GM's per-character panel switched General Automations off for whoever posted this */
+/** The GM's per-character panel switched General Automation off for whoever posted this */
 const ownOff = (message) => globalThis.NurochAutomation?.on?.(message?.actor, "general") === false;
 
 async function onCreateChatMessage(message, _options, userId) {

@@ -1,7 +1,7 @@
 /**
  * Self-effects on use: when you post the card of an action or feat that has a self-applied effect (a stance, Rage,
  * a kinetic aura, a feat's "Effect: …"), the effect goes on by itself, exactly as the card's "Apply Effect" button
- * would. Moved here from PF2e Nuroch's Class Automation (which asks this file, so its own follow-ups wait for it).
+ * would. Moved here from Nuroch's Class Automation (which asks this file, so its own follow-ups wait for it).
  */
 
 import { MOD, setting, warn } from "./util.js";

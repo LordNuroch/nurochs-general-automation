@@ -1,6 +1,6 @@
 {
     "nurochs-general-automations": {
-        "Speaker": "General Automations",
+        "Speaker": "General Automation",
         "Settings": {
             "enabled": {
                 "name": "Enable general automation",
@@ -574,7 +574,7 @@
             "Adjusted": "Adjusted by the GM"
         },
         "Chat": {
-            "Speaker": "Spell Auto-Apply",
+            "Speaker": "Nuroch's Spell Automation",
             "StunnedLeft": "<strong>{actor}</strong> is stunned and loses {lost} action(s) this turn. Stunned {remaining} remains.",
             "StunnedEnds": "<strong>{actor}</strong> is stunned and loses {lost} action(s) this turn. Stunned ends."
         },
@@ -1127,7 +1127,7 @@
             "AskDCOk": "Set DC"
         },
         "SettingsWindow": {
-            "title": "Nuroch's General Automations: settings",
+            "title": "Nuroch's General Automation: settings",
             "menuName": "All settings",
             "open": "Open settings",
             "menuHint": "Every setting of this module, sorted into categories, with a search box, a dot beside anything changed from its default, and all on, all off and reset buttons for each category.",

@@ -1,7 +1,7 @@
 /**
  * Rules: "when X happens with Y, do Z". Two kinds share one engine:
  *
- * - Your own rules, made in the rule editor (Configure Settings → Nuroch's General Automations → Rule editor).
+ * - Your own rules, made in the rule editor (Configure Settings → Nuroch's General Automation → Rule editor).
  * - Built-in rules that ship with the Nuroch modules (General, Class and Spell Automation register theirs with
  *   `api.rules.register(source, rules)`). They're listed in the editor too, where each can be turned off.
  *

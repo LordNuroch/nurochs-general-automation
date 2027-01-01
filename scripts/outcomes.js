@@ -2,7 +2,7 @@
  * Where save results come from, and what happens with them.
  *
  * A save against an item can show up as its own chat card (a player's roll) or be written onto the item's card by
- * PF2e Nuroch's Spell Automation, Class Automation, or a Target Helper. Each result is handed once to the affliction,
+ * Nuroch's Spell Automation, Class Automation, or a Target Helper. Each result is handed once to the affliction,
  * end-of-turn save and immunity automation. If the result changes later (a Hero Point reroll, the GM adjusting it), what
  * was created for the old result is removed and the new result is used.
  */

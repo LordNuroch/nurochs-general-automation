@@ -1,5 +1,5 @@
 /**
- * Nuroch's General Automations
+ * Nuroch's General Automation
  * Afflictions, saves at the end of each turn, Treat Wounds and Battle Medicine, "temporarily immune", self-effects on use,
  * and for players: the action tracker, concealed/hidden flat checks, Grapple/Trip/Shove/Disarm results, potions and elixirs.
  * The save, target and area engine the other Nuroch modules use is in engine.js.
@@ -224,7 +224,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
         Rest.onSceneControls(controls);
         PerCharacter.onSceneControls(controls);
     } catch (err) {
-        console.warn("Nuroch's General Automations | secret roll tool", err);
+        console.warn("Nuroch's General Automation | secret roll tool", err);
     }
 });
 Hooks.on("renderChatMessageHTML", (message, html) => {

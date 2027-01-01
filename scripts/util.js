@@ -1,5 +1,5 @@
 /**
- * Nuroch's General Automations: shared helpers.
+ * Nuroch's General Automation: shared helpers.
  */
 
 export const MOD = "nurochs-general-automations";

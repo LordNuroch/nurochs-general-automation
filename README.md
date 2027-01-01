@@ -1,4 +1,6 @@
-# Nuroch's General Automations
+# Nuroch's General Automation
+
+*Renamed in 1.15.3 (was Nuroch's General Automations). The module id, `nurochs-general-automations`, is unchanged, so settings and saved data carry over.*
 
 General automation for the Pathfinder 2e system on Foundry VTT (V13–V14), and the shared engine the other Nuroch
 modules build on: saves (NPC saves rolled, player prompts, all saves on one card), placing areas, Hero Point rerolls
@@ -68,10 +70,10 @@ whose text asks for a save.
   written use the creature's class DC; items with no DC written (Emetic Paste, say) aren't asked for. Saves the user
   rolls on themselves aren't asked of the targets.
 
-PF2e Nuroch's Spell Automation and Class Automation apply damage and conditions from these saves; for other actions
-the saves are recorded for you, Target Helper and this module's afflictions and immunities to use. That's My Number (in the Reaction Prompter) works on a prompted save (the reroll replaces the result on the
-card), and the Reaction Prompter still offers reactions like "you fail a Will save", including for second saves.
-Kineticist impulses' NPC saves are rolled by PF2e Nuroch's Class Automation when it's installed. Turn off **All saves on
+Nuroch's Spell Automation and Class Automation apply damage and conditions from these saves; for other actions
+the saves are recorded for you, Target Helper and this module's afflictions and immunities to use. That's My Number (in the Reaction Automation) works on a prompted save (the reroll replaces the result on the
+card), and the Reaction Automation still offers reactions like "you fail a Will save", including for second saves.
+Kineticist impulses' NPC saves are rolled by Nuroch's Class Automation when it's installed. Turn off **All saves on
 one card** to go back to a card per save. Saves rolled by hand from the card's own inline save link are the system's
 roll and still post their own card.
 
@@ -560,7 +562,7 @@ applied, and their conditions go down at the end of their turn as usual.
 ## Fixes and shared pieces (1.12.1)
 
 - **Save results read by the other modules:** the save engine now gives a creature's result under both names the
-  other modules read. Before this, Class Automation's commander tactic and fighter feat saves, and Reaction Prompter's
+  other modules read. Before this, Class Automation's commander tactic and fighter feat saves, and Reaction Automation's
   Desperate Revival, waited on their saves forever in a live game and never applied their results.
 - **Area shapes from Class Automation:** a bard's Directed Audience (a cone), In Tune (spreading from an ally) and
   Chorus Companion are asked for before the area is placed, and the area goes there.
@@ -582,7 +584,7 @@ applied, and their conditions go down at the end of their turn as usual.
 - **Readied actions:** after using Ready, the player says the trigger and the action (Strike, Stride, cast a spell,
   Raise a Shield or something else). Their token gets a "Readied: …" effect, and the Ready card gets a **Use it now**
   button for them and the GM. Using it spends their reaction; a Strike asks which weapon and rolls it with no multiple
-  attack penalty; Raise a Shield raises it. It ends at the start of their next turn. With Reaction Prompter, using the
+  attack penalty; Raise a Shield raises it. It ends at the start of their next turn. With Reaction Automation, using the
   reaction on anything else loses the readied action.
 
 Settings: **Weapon traits: Sweep**, **Backswing**, **Forceful**, **Twin**, **Take 10 minutes (GM tool)**, **Readied
@@ -620,7 +622,7 @@ is left to the system and the table:
   ability's own rules (Hunted Shot's combined damage, say) can be followed by hand. The damage rows are still there
   to apply it.
 
-Damage from a class ability is applied by General Automations unless Class Automation applies it itself (it says which:
+Damage from a class ability is applied by General Automation unless Class Automation applies it itself (it says which:
 impulses with saves or attacks, the necromancer's abilities, Cry Havoc…), so nothing is applied twice and nothing is
 missed (Insta-Ballista's Strike, Rouse the Forest's Fury's trees). Class Automation can also hold a creature's Strikes for a moment (Executioner's Volley, or while a commander decides on
 Defensive Swap), so their damage isn't applied automatically. Rules from the rule editor and the other modules' built-in rules still run, and the system's own effect button on a

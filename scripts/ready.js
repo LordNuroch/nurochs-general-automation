@@ -1,7 +1,7 @@
 /**
  * Readied actions. When a creature uses Ready, its player says what the trigger is and what they'll do. Their token
  * shows a "Readied" effect, the Ready card shows the trigger and a **Use it now** button, and the effect ends at the
- * start of their next turn if it wasn't used. Using it spends their reaction (Reaction Prompter tracks it, and takes
+ * start of their next turn if it wasn't used. Using it spends their reaction (Reaction Automation tracks it, and takes
  * the readied action away if their reaction goes on something else first). A readied Strike is rolled from the
  * button; a readied spell or anything else is the player's to do, with the reaction spent.
  */
@@ -84,7 +84,7 @@ export async function useReadied(message) {
         return;
     }
     const effect = readiedEffect(actor);
-    // Mark it used first, so Reaction Prompter doesn't treat the spent reaction as losing the readied action
+    // Mark it used first, so Reaction Automation doesn't treat the spent reaction as losing the readied action
     if (effect) await effect.setFlag(MOD, "readied", { ...effect.flags[MOD].readied, using: true }).catch(() => {});
     await Promise.resolve(api?.markReactionUsed?.(actor, "general", t("Ready.Reaction"))).catch(() => {});
     if (effect) await effect.delete().catch(() => {});
