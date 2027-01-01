@@ -4,6 +4,9 @@
  * a Ferocity or a healing reaction in the meantime can still save it, and the turn order doesn't shift mid-turn.
  * If it's healed back above 0 later in the same encounter (an undo, a revive), it comes back at its old initiative.
  *
+ * Also (its own setting): the same creatures are marked dead on their token at 0 Hit Points (the skull over the
+ * token), in or out of an encounter, and unmarked if they're healed back above 0.
+ *
  * Who counts: creatures no player owns, not on the party's side (or every NPC, by the setting). A creature with
  * regeneration isn't killed at 0 Hit Points, so it's left alone.
  */
@@ -28,10 +31,27 @@ export function qualifies(actor) {
 
 const stateOf = (combat) => foundry.utils.deepClone(combat?.flags?.[MOD]?.[FLAG] ?? { pending: [], removed: {} });
 
+/** GM: the dead overlay on the token at 0 Hit Points, taken off again when healed (only if this put it there) */
+export async function markDead(actor, hp) {
+    if (setting("enabled") === false || setting("markDeadAtZero") === false) return;
+    const isDead = !!actor.statuses?.has?.("dead") || !!actor.hasCondition?.("dead");
+    if (hp <= 0) {
+        if (isDead || !qualifies(actor)) return;
+        await actor.toggleStatusEffect?.("dead", { active: true, overlay: true });
+        await actor.setFlag?.(MOD, "markedDead", true);
+        return;
+    }
+    if (!actor.flags?.[MOD]?.markedDead) return;
+    if (isDead) await actor.toggleStatusEffect?.("dead", { active: false });
+    await actor.unsetFlag?.(MOD, "markedDead");
+}
+
 /** GM: an actor's Hit Points changed */
 export async function onActorUpdate(actor, changes) {
-    if (!on() || !isActiveGM()) return;
+    if (!isActiveGM() || setting("enabled") === false) return;
     if (!foundry.utils.hasProperty(changes, "system.attributes.hp.value")) return;
+    await markDead(actor, hpOf(actor)).catch((err) => warn("Dead at 0 HP", err));
+    if (!on()) return;
     const combat = game.combat?.started ? game.combat : null;
     if (!combat) return;
     const hp = hpOf(actor);

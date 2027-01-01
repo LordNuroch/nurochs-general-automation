@@ -14,6 +14,7 @@
 
 import { MOD, SPELL_MOD, setting, t, warn, esc, isActiveGM, onAsk, onGM, askOwner, asGM, traitsOf } from "./util.js";
 import * as Turns from "./turns.js";
+import * as Sustain from "./sustain.js";
 import { automationOn } from "./per-character.js";
 
 const on = (key) => setting("enabled") !== false && setting(key) !== false;
@@ -96,7 +97,7 @@ export async function onEndTurn(combatant) {
     if (!actor || !automationOn(actor, "general")) return;
     const spells = sustainedBy(actor, combatant);
     if (!spells.size) return;
-    const done = new Set(Turns.stateOf(combatant)?.done ?? []);
+    const done = new Set([...(Turns.stateOf(combatant)?.done ?? []), ...Sustain.doneKeys(combatant)]);
     const forgotten = [...spells.entries()].filter(([name]) => !done.has(`sustain:${name}`));
     if (!forgotten.length) return;
     const answer = await askOwner(actor, { kind: "sustainCheck", actor: actor.uuid, spells: forgotten.map(([name]) => name) }, 120_000);

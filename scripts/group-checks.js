@@ -475,6 +475,7 @@ function addLinkButtons(message, root) {
 
 /** Alt+click on any inline check link (chat, journals, sheets): the GM's window, filled in */
 export function installAltClick() {
+    if (typeof document === "undefined") return;
     document.addEventListener(
         "click",
         (event) => {

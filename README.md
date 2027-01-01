@@ -330,9 +330,14 @@ removed from the combat tracker at the end of the current turn. The wait leaves 
 healing reaction, and the turn order doesn't jump mid-turn. If it's healed back above 0 later in the same encounter
 (an undo, a revive), it returns at its old initiative. Un-marking it as defeated in the tracker keeps it in.
 
-Who counts: creatures no player owns that aren't on the party's side (or every NPC, by the second setting). Creatures
+**Marked dead (1.21.0):** the same creatures also get the dead marker on their token (the skull over it) at 0 Hit
+Points, in or out of an encounter. It comes off again if they're healed back above 0. A creature already marked dead
+(by you or the system) is left as it is.
+
+Who counts: creatures no player owns that aren't on the party's side (or every NPC, by the "who" setting). Creatures
 with regeneration are left alone, since they don't die at 0 Hit Points. Settings: "Defeated enemies leave the
-encounter" (on), "Who leaves the encounter at 0 Hit Points" (enemies).
+encounter" (on), "Mark enemies dead at 0 Hit Points" (on), "Who leaves the encounter (and is marked dead) at 0 Hit
+Points" (enemies).
 ## Who did this to me? (effect sources and condition DCs)
 
 - **Sources:** every effect and condition can say who gave it and with what.
@@ -402,8 +407,22 @@ every turn. Drag it by its name to move it.
   consumable, and moving your token (a Stride for each Speed's worth of movement; moves in a row add up). Reactions,
   free actions, damage rolls and saves aren't counted. Pushes and other forced moves aren't either.
 - **Fixing it:** click a pip to mark it spent or not spent, and the − and + buttons change the turn's total.
-- **Still waiting:** spells and areas you're Sustaining, and Raise a Shield when you hold a shield that isn't
-  raised. Using Sustain ticks the spell off; click a reminder to tick it yourself.
+- **Still waiting:** spells and areas you're Sustaining (ticked off from the Sustain window's record), and Raise a
+  Shield when you hold a shield that isn't raised. Click a reminder to tick it yourself.
+
+### Sustain window (1.22.0)
+Sustain works on its own, with or without the action tracker. During a creature's turn, a small window lists what it's
+Sustaining: spell effects with a sustained duration it gave (on itself or anyone on the scene) and placed areas that
+can be Sustained. Players see it on their own creatures' turns; the GM sees every turn. Drag it by its title.
+
+- **Sustain button:** spends the action on a short card ("Seoni Sustains Cloudkill"; the action tracker counts it as
+  1 action), restarts a sustained area's timer and sets off its "when you Sustain" effects (Spell Automation's
+  damage, a spell aura growing). The row then shows **Sustained**; click it to take it back.
+- **Also counted:** the system's own Sustain action (the spell it names, or the first one waiting), an area card's
+  Sustain button, and Effortless Concentration.
+- **End of the turn:** anything not Sustained is listed, and you choose what ends ("Spells you didn't Sustain").
+
+Settings: "Sustain window" (on), and each user's "Show the Sustain window" (on) to hide it and Sustain from cards.
 
 ### Concealed and hidden targets
 When you target a creature that's concealed from you, the DC 5 flat check is rolled for you (DC 11 when it's hidden,
@@ -584,7 +603,9 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Roll Strike damage on a hit | everyone's Strikes |
 | Secret actions with saves get a public card | on |
 | Set targets button | on |
+| Sustain window | on |
 | Defeated enemies leave the encounter | on (enemies) |
+| Mark enemies dead at 0 Hit Points | on |
 | Hide "takes damage" cards the rows already show | on |
 | Call for a check (GM tool) | on |
 | Cards follow your targets | on |

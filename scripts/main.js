@@ -20,6 +20,7 @@ import * as Drinks from "./drinks.js";
 import * as SecretRolls from "./secret-rolls.js";
 import * as GroupChecks from "./group-checks.js";
 import * as Defeated from "./defeated.js";
+import * as Sustain from "./sustain.js";
 import * as Abilities from "./abilities.js";
 import * as Results from "./results.js";
 import * as Strikes from "./strikes.js";
@@ -64,12 +65,16 @@ function registerSettings() {
     reg("actionTracker", { type: Boolean, default: true, onChange: rerender });
     reg("trackerCountMoves", { type: Boolean, default: true });
     reg("trackerPanel", { type: Boolean, default: true, scope: "client", onChange: rerender });
+    const rerenderSustain = () => Sustain.scheduleRender();
+    reg("sustainTracking", { type: Boolean, default: true, onChange: rerenderSustain });
+    reg("sustainWindow", { type: Boolean, default: true, scope: "client", onChange: rerenderSustain });
     reg("flatChecks", { type: Boolean, default: true });
     reg("maneuvers", { type: Boolean, default: true });
     reg("potions", { type: Boolean, default: true });
     reg("secretRolls", { type: Boolean, default: true });
     reg("groupChecks", { type: Boolean, default: true });
     reg("removeDefeated", { type: Boolean, default: true });
+    reg("markDeadAtZero", { type: Boolean, default: true });
     reg("removeDefeatedWho", { type: String, default: "enemies", choices: { enemies: `${MOD}.Settings.removeDefeatedWho.enemies`, npcs: `${MOD}.Settings.removeDefeatedWho.npcs` } });
     reg("skillResults", { type: Boolean, default: true });
     reg("abilityResults", { type: Boolean, default: true });
@@ -177,7 +182,7 @@ Hooks.once("init", () => {
             { id: "saves", label: `${MOD}.SettingsWindow.Cat.saves`, keys: ["promptPlayerSaves", "autoRollPlayerSaves", "savePromptGM", "rollNpcSaves", "privateNpcSaves", "secretSaveOutcomes", "showDcToPlayers", "hideSaveCards", "playerSaveCards", "rollTools", "retargetButton", "followTargets", "itemSaveButton", "secretActionCards"] },
             { id: "damage", label: `${MOD}.SettingsWindow.Cat.damage`, keys: ["damageRows", "hideTakenCards", "hideSystemDamageButtons", "damageTotal", "autoApplyDamage", "autoRollStrikeDamage", "applyPersistentEachTurn", "persistentRecovery", "assistedRecovery"] },
             { id: "results", label: `${MOD}.SettingsWindow.Cat.results`, keys: ["abilityResults", "skillResults", "announceResults", "selfEffects", "actionEffects", "strikeNotes", "maneuvers", "monsterFollowUps", "monsterAuras", "auraTargets", "auraMovement", "incapacitation", "demoralizeLanguage", "immunities", "effectSources", "conditionDC", "classGate"] },
-            { id: "turns", label: `${MOD}.SettingsWindow.Cat.turns`, keys: ["removeDefeated", "removeDefeatedWho", "reduceConditions", "ongoingSaves", "sustainCheck", "readiedActions", "actionTracker", "trackerCountMoves", "trackerPanel", "flatChecks", "selfFlatChecks", "allSpellsAuditory", "weaponSweep", "weaponBackswing", "weaponForceful", "weaponTwin"] },
+            { id: "turns", label: `${MOD}.SettingsWindow.Cat.turns`, keys: ["removeDefeated", "markDeadAtZero", "removeDefeatedWho", "reduceConditions", "ongoingSaves", "sustainTracking", "sustainWindow", "sustainCheck", "readiedActions", "actionTracker", "trackerCountMoves", "trackerPanel", "flatChecks", "selfFlatChecks", "allSpellsAuditory", "weaponSweep", "weaponBackswing", "weaponForceful", "weaponTwin"] },
             { id: "areas", label: `${MOD}.SettingsWindow.Cat.areas`, keys: ["autoPlaceAreas", "cleanupAreas", "terrainHazards", "terrainBalance", "terrainIgnoreFromText", "terrainFromAbilities", "terrainMoveWarnings"] },
             { id: "afflictions", label: `${MOD}.SettingsWindow.Cat.afflictions`, keys: ["afflictions", "secretAfflictions", "treatWounds", "treatWoundsOptions", "battleMedicine", "potions", "otherConsumables", "breathing"] },
             { id: "dying", label: `${MOD}.SettingsWindow.Cat.dying`, keys: ["endOnKnockout", "dropOnKnockout", "recoveryChecks"] },
@@ -223,7 +228,8 @@ Hooks.once("init", () => {
             openCheckDialog: GroupChecks.openCheckDialog,
             takeTenMinutes: Rest.takeTenMinutes,
             automation: { on: PerCharacter.automationOn, off: PerCharacter.switchedOff, set: PerCharacter.setAutomation, openPanel: PerCharacter.openPanel },
-            turns: { markSustained: Turns.markSustained, sustainReminders: Turns.sustainReminders },
+            turns: { markSustained: Sustain.markSustained, sustainReminders: Turns.sustainReminders },
+            sustain: { sustainables: Sustain.sustainables, markSustained: Sustain.markSustained, sustainNow: Sustain.sustainNow, doneKeys: Sustain.doneKeys },
         };
     }
 });
@@ -295,6 +301,7 @@ Hooks.once("ready", () => {
         };
         await run(Outcomes.onSaveMessage, "Save");
         await run(Turns.onMessage, "Action tracker");
+        await run(Sustain.onMessage, "Sustain");
         await run(Rules.onDamageTaken, "Rules");
         if (!own) return;
         await run(Outcomes.onCard, "Card");
@@ -350,6 +357,12 @@ Hooks.once("ready", () => {
         Hooks.on(hook, () => Turns.scheduleRender());
     }
     Turns.scheduleRender();
+    // The Sustain window: follows the turn, the caster's sustained effects and areas
+    for (const hook of ["updateCombat", "updateCombatant", "deleteCombat", "createCombat", "combatStart", "canvasReady", "createItem", "deleteItem", "updateItem", "createRegion", "deleteRegion", "updateRegion"]) {
+        Hooks.on(hook, () => Sustain.scheduleRender());
+    }
+    Hooks.on("ngaAreaSustained", (region) => Sustain.onAreaSustained(region).catch((err) => warn("Sustain", err)));
+    Sustain.scheduleRender();
 
     // The end of a creature's turn: its end-of-turn saves, and its afflictions' intervals
     // Terrain: hazards and Balance as tokens move, turn starts and ends inside, abilities that ignore difficult terrain

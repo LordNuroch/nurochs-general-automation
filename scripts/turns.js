@@ -7,6 +7,7 @@
  */
 
 import { MOD, SPELL_MOD, CLASS_MOD, setting, t, warn, esc, isActiveGM, onGM, asGM, slugOf } from "./util.js";
+import * as Sustain from "./sustain.js";
 
 const FLAG = "tracker";
 const on = () => setting("enabled") !== false && setting("actionTracker") !== false;
@@ -100,6 +101,9 @@ function costFromTime(text) {
 /** What a chat message cost its creature: { label, cost, sustain } or null when it isn't an action */
 export function costOf(message) {
     const ctx = message.flags?.pf2e?.context ?? null;
+    // the Sustain window's card: the action it spent
+    const sustained = message.flags?.[MOD]?.sustainCard;
+    if (sustained) return { label: t("Tracker.Sustain", { name: sustained.name }), cost: 1 };
     if (ctx?.isReroll || isOwnDisplay(message)) return null;
     const options = ctx?.options ?? [];
     const costOption = options.map((o) => o.match(/^(?:item:)?action:cost:(\d)$/)).find(Boolean);
@@ -150,24 +154,14 @@ export async function onMessage(message) {
         state.log.push({ label: spent.label, cost: spent.cost });
         state.used += spent.cost;
     }
-    if (spent.sustain) {
-        const text = `${message.content ?? ""} ${message.flavor ?? ""}`;
-        const open = sustainReminders(combatant.actor).filter((r) => !state.done.includes(r.key));
-        const named = open.filter((r) => text.includes(r.name));
-        for (const r of named.length ? named : open.slice(0, 1)) state.done.push(r.key);
-    }
-    if (!spent.cost && !spent.sustain) return;
+    // what was Sustained is kept by the Sustain window's module (sustain.js), tracker or not
+    if (!spent.cost) return;
     await saveState(combatant, state);
 }
 
-/** GM: count a spell as Sustained this turn without an action (Effortless Concentration) */
+/** GM: count a spell as Sustained this turn without an action (Effortless Concentration): kept by sustain.js */
 export async function markSustained(combatant, name) {
-    if (!combatant || !name) return false;
-    const state = liveState(combatant);
-    const key = `sustain:${name}`;
-    if (!state.done.includes(key)) state.done.push(key);
-    await saveState(combatant, state);
-    return true;
+    return Sustain.markSustained(combatant, name);
 }
 
 function speedOf(actor) {
@@ -242,37 +236,15 @@ onGM("trackerSet", async ({ combatant, used, total, done }) => {
 
 /** Sustained spells and areas this creature keeps going */
 export function sustainReminders(actor) {
-    if (!actor) return [];
-    const out = new Map();
-    const scene = canvas?.scene;
-    const actors = new Set([actor]);
-    for (const tok of scene?.tokens ?? []) if (tok.actor) actors.add(tok.actor);
-    for (const a of actors) {
-        for (const effect of a.itemTypes?.effect ?? []) {
-            if (!effect.system?.duration?.sustained) continue;
-            const origin = effect.system?.context?.origin?.actor ?? (a === actor ? actor.uuid : null);
-            if (origin !== actor.uuid) continue;
-            const name = String(effect.name ?? "").replace(/^(?:Spell )?Effect:\s*/i, "");
-            const key = `sustain:${name}`;
-            if (!out.has(key)) out.set(key, { key, name, kind: "sustain" });
-        }
-    }
-    for (const region of scene?.regions ?? []) {
-        const placed = region.flags?.[MOD]?.placed ?? region.flags?.[SPELL_MOD]?.placed;
-        if (!placed?.sustainable || placed.caster !== actor.uuid) continue;
-        const name = region.name ?? t("Tracker.Area");
-        const key = `sustain:${name}`;
-        if (!out.has(key)) out.set(key, { key, name, kind: "sustain" });
-    }
-    return [...out.values()];
+    return Sustain.sustainables(actor).map(({ key, name }) => ({ key, name, kind: "sustain" }));
 }
 
-export function reminders(actor, state) {
+export function reminders(actor, state, combatant = null) {
     const list = sustainReminders(actor);
     const shield = actor?.heldShield ?? null;
     const raised = actor?.attributes?.shield?.raised ?? actor?.system?.attributes?.shield?.raised ?? false;
     if (shield && !raised && !(shield.isBroken || shield.isDestroyed)) list.push({ key: "raise-shield", name: t("Tracker.RaiseShield"), kind: "shield" });
-    const done = new Set(state?.done ?? []);
+    const done = new Set([...(state?.done ?? []), ...Sustain.doneKeys(combatant)]);
     return list.map((r) => ({ ...r, done: done.has(r.key) }));
 }
 
@@ -338,7 +310,7 @@ export function render() {
     const log = state.log?.length
         ? `<div class="nga-tracker-log">${state.log.map((e) => `${esc(e.label)}${e.cost > 1 ? ` ×${e.cost}` : ""}${e.move ? ` (${e.feet} ft)` : ""}`).join(", ")}</div>`
         : "";
-    const waiting = reminders(actor, state).filter((r) => left > 0 || r.done);
+    const waiting = reminders(actor, state, combatant).filter((r) => left > 0 || r.done);
     const remind = waiting.length
         ? `<ul class="nga-tracker-remind">${waiting
               .map((r) => `<li class="${r.done ? "done" : ""}" data-key="${esc(r.key)}"><i class="fa-solid ${r.kind === "shield" ? "fa-shield-halved" : "fa-hourglass-half"}"></i> ${esc(r.kind === "sustain" ? t("Tracker.Sustain", { name: r.name }) : r.name)}</li>`)
@@ -361,6 +333,8 @@ export function render() {
     for (const li of panel.querySelectorAll(".nga-tracker-remind li")) {
         li.addEventListener("click", () => {
             const key = li.dataset.key;
+            // a Sustain: the Sustain window's record
+            if (key.startsWith("sustain:")) return asGM({ action: "ngaSustainMark", combatant: combatant.uuid, key, done: !li.classList.contains("done") });
             const done = new Set(state.done ?? []);
             if (done.has(key)) done.delete(key);
             else done.add(key);

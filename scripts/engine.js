@@ -2146,7 +2146,7 @@ const api = {
     adjustStoredSave, rthOutcome, rollSaveQuietly, writeTargetHelperSave, targetsFor, quietSaveFilters,
     placeAreaShape: (spec, originDoc, name) => placeAreaInteractively(spec, originDoc, name), tokensInShape, shapeContains,
     createArea: (args) => createAreaRegion(args),
-    breakdownHtml, degreeLabel, groupOfAny, gmRollSave, captureTaken, plainTaken, areaLifetime, checkInstantResolved, rowListeners, heroPointsOf, spendHeroPoint, askAdjustment, adjustedResult, markApplied, savesInText, isPlayerCreature, exemptFromSave, promptPlayerSaves, rollNpcSaves,
+    breakdownHtml, degreeLabel, groupOfAny, gmRollSave, captureTaken, plainTaken, areaLifetime, checkInstantResolved, sustainArea, rowListeners, heroPointsOf, spendHeroPoint, askAdjustment, adjustedResult, markApplied, savesInText, isPlayerCreature, exemptFromSave, promptPlayerSaves, rollNpcSaves,
     // shared with Spell Automation, which calls these instead of keeping its own copies
     applyRoll, groupEnd, groupOf, isSpellCastMessage, isSpellMessage, messagesAround, rawDescription, resolveTokens, rthOn, rthRows,
     rthSetting, sameSpell, saveFor, spellOf, targetHelperOn, tokenOfSaveMessage, toolbeltData,

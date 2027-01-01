@@ -156,8 +156,12 @@
                 "name": "Defeated enemies leave the encounter",
                 "hint": "An enemy that drops to 0 Hit Points is marked defeated at once and removed from the combat tracker at the end of the current turn, so an undo or a reaction can still save it. Healed back above 0 later in the encounter, it returns at its old initiative. Creatures with regeneration are left alone."
             },
+            "markDeadAtZero": {
+                "name": "Mark enemies dead at 0 Hit Points",
+                "hint": "An enemy that drops to 0 Hit Points gets the dead marker on its token (the skull), in or out of an encounter; it comes off if the creature is healed back above 0. Uses the same 'who' setting as leaving the encounter; creatures with regeneration are left alone."
+            },
             "removeDefeatedWho": {
-                "name": "Who leaves the encounter at 0 Hit Points",
+                "name": "Who leaves the encounter (and is marked dead) at 0 Hit Points",
                 "hint": "Creatures no player owns: those not on the party's side, or every NPC (allied NPCs too).",
                 "enemies": "Enemies (NPCs not on the party's side)",
                 "npcs": "Every NPC"
@@ -381,9 +385,17 @@
                 "name": "Recovery checks",
                 "hint": "At the start of a dying creature's turn, its player is asked to roll the recovery check (NPCs roll on the GM's screen). The system applies the result. On by default."
             },
+            "sustainTracking": {
+                "name": "Sustain window",
+                "hint": "During a creature's turn, a small window lists the spells and areas it's Sustaining, each with a Sustain button (it spends the action, restarts a sustained area's timer and deals its \"when you Sustain\" damage). The system's Sustain action, a card's Sustain button and Effortless Concentration count too. Works without the action tracker."
+            },
+            "sustainWindow": {
+                "name": "Show the Sustain window",
+                "hint": "Your own choice: hide the window if you'd rather Sustain from cards. What's Sustained is still kept."
+            },
             "sustainCheck": {
                 "name": "Spells you didn't Sustain",
-                "hint": "At the end of a caster's turn, spell effects they're Sustaining that weren't Sustained this turn (the action tracker's Sustain) are listed, and the ones they untick are kept. On by default."
+                "hint": "At the end of a caster's turn, spell effects they're Sustaining that weren't Sustained this turn (from the Sustain window, the system's Sustain action or a card's Sustain button) are listed, and the ones they untick are kept."
             },
             "encounterCleanup": {
                 "name": "Clean up after an encounter",
@@ -610,6 +622,17 @@
         },
         "Lucky": {
             "Action": "That's My Number"
+        },
+        "Sustain": {
+            "Title": "Sustain: {name}",
+            "Waiting": "{n} to Sustain",
+            "AllDone": "all Sustained",
+            "Button": "Sustain",
+            "Hint": "Sustain it (1 action): a sustained area's timer restarts and its \"when you Sustain\" effects happen",
+            "Done": "Sustained",
+            "UndoHint": "Click to take it back (not Sustained this turn)",
+            "Card": "{name} Sustains {spell}",
+            "Foot": "Not Sustained by the end of the turn: you'll be asked whether it ends."
         },
         "Tracker": {
             "Left": "{left} of {total} left",

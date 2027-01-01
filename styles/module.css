@@ -208,6 +208,15 @@
     opacity: 0.5;
 }
 
+/* Sustain window (shares the tracker's look) */
+.nga-tracker.nga-sustain { bottom: 220px; }
+.nga-sustain-list { list-style: none; margin: 6px 0 2px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.nga-sustain-row { display: flex; align-items: center; gap: 8px; }
+.nga-sustain-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ffd27a; }
+.nga-sustain-row.done .nga-sustain-name { color: #d8d2c4; opacity: 0.7; }
+.nga-sustain-row button { flex: none; width: auto; height: 24px; line-height: 22px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+.nga-sustain-row button.nga-sustain-done { background: transparent; border-color: rgba(120, 200, 120, 0.6); color: #9fdf9f; }
+
 /* Secret roll tool */
 .nga-secret-form { display: flex; flex-direction: column; gap: 0.6em; }
 .nga-secret-form label.nga-field { display: flex; flex-direction: column; gap: 0.2em; font-weight: 600; }
