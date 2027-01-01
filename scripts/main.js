@@ -21,6 +21,7 @@ import * as SecretRolls from "./secret-rolls.js";
 import * as GroupChecks from "./group-checks.js";
 import * as Defeated from "./defeated.js";
 import * as Sustain from "./sustain.js";
+import * as AuraRings from "./aura-rings.js";
 import * as Abilities from "./abilities.js";
 import * as Results from "./results.js";
 import * as Strikes from "./strikes.js";
@@ -81,6 +82,11 @@ function registerSettings() {
     reg("secretRolls", { type: Boolean, default: true });
     reg("groupChecks", { type: Boolean, default: true });
     reg("removeDefeated", { type: Boolean, default: true });
+    const redrawRings = () => {
+        for (const token of canvas?.tokens?.placeables ?? []) AuraRings.refresh(token);
+    };
+    reg("spellAuraRings", { type: Boolean, default: true, onChange: redrawRings });
+    reg("auraVisibility", { type: Boolean, default: true, onChange: redrawRings });
     reg("markDeadAtZero", { type: Boolean, default: true });
     reg("removeDefeatedWho", { type: String, default: "enemies", choices: { enemies: `${MOD}.Settings.removeDefeatedWho.enemies`, npcs: `${MOD}.Settings.removeDefeatedWho.npcs` } });
     reg("skillResults", { type: Boolean, default: true });
@@ -190,7 +196,7 @@ Hooks.once("init", () => {
             { id: "damage", label: `${MOD}.SettingsWindow.Cat.damage`, keys: ["damageRows", "hideTakenCards", "hideSystemDamageButtons", "damageTotal", "autoApplyDamage", "autoRollStrikeDamage", "applyPersistentEachTurn", "persistentRecovery", "assistedRecovery"] },
             { id: "results", label: `${MOD}.SettingsWindow.Cat.results`, keys: ["abilityResults", "skillResults", "announceResults", "selfEffects", "actionEffects", "strikeNotes", "maneuvers", "monsterFollowUps", "monsterAuras", "auraTargets", "auraMovement", "incapacitation", "demoralizeLanguage", "immunities", "effectSources", "conditionDC", "classGate"] },
             { id: "turns", label: `${MOD}.SettingsWindow.Cat.turns`, keys: ["removeDefeated", "markDeadAtZero", "removeDefeatedWho", "reduceConditions", "ongoingSaves", "sustainTracking", "sustainWindow", "sustainCheck", "readiedActions", "actionTracker", "trackerCountMoves", "trackerPanel", "flatChecks", "selfFlatChecks", "allSpellsAuditory", "weaponSweep", "weaponBackswing", "weaponForceful", "weaponTwin"] },
-            { id: "areas", label: `${MOD}.SettingsWindow.Cat.areas`, keys: ["autoPlaceAreas", "cleanupAreas", "terrainHazards", "terrainBalance", "terrainIgnoreFromText", "terrainFromAbilities", "terrainMoveWarnings"] },
+            { id: "areas", label: `${MOD}.SettingsWindow.Cat.areas`, keys: ["autoPlaceAreas", "cleanupAreas", "spellAuraRings", "auraVisibility", "terrainHazards", "terrainBalance", "terrainIgnoreFromText", "terrainFromAbilities", "terrainMoveWarnings"] },
             { id: "afflictions", label: `${MOD}.SettingsWindow.Cat.afflictions`, keys: ["afflictions", "secretAfflictions", "treatWounds", "treatWoundsOptions", "battleMedicine", "potions", "otherConsumables", "breathing"] },
             { id: "dying", label: `${MOD}.SettingsWindow.Cat.dying`, keys: ["endOnKnockout", "dropOnKnockout", "recoveryChecks"] },
             { id: "exploration", label: `${MOD}.SettingsWindow.Cat.exploration`, keys: ["explorationEffects", "explorationRoll", "explorationRollSecret", "explorationClearOnCombat", "explorationClearOnRest", "stealthInitiative", "openNpcSheets", "partyVisionToggle", "fastHealingTime", "encounterCleanup", "tenMinuteRest"] },
@@ -369,6 +375,21 @@ Hooks.once("ready", () => {
         Hooks.on(hook, () => Sustain.scheduleRender());
     }
     Hooks.on("ngaAreaSustained", (region) => Sustain.onAreaSustained(region).catch((err) => warn("Sustain", err)));
+    // Aura rings: spell auras always visible, and the auras a GM has hidden
+    Hooks.on("refreshToken", (token) => {
+        if (on()) AuraRings.refresh(token);
+    });
+    Hooks.on("renderTokenHUD", (hud, html) => {
+        if (on()) AuraRings.onRenderTokenHUD(hud, html);
+    });
+    const ringsFor = (item) => {
+        if (on() && item?.type === "effect" && item.actor) AuraRings.refreshActor(item.actor);
+    };
+    Hooks.on("createItem", ringsFor);
+    Hooks.on("deleteItem", ringsFor);
+    Hooks.on("updateActor", (actor, changes) => {
+        if (on() && foundry.utils.hasProperty(changes, `flags.${MOD}.hiddenAuras`)) AuraRings.refreshActor(actor);
+    });
     Sustain.scheduleRender();
 
     // The end of a creature's turn: its end-of-turn saves, and its afflictions' intervals

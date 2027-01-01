@@ -152,6 +152,14 @@
                 "name": "Talismans, oils and other consumables",
                 "hint": "Using a talisman, oil, fulu, drug, gadget or other consumable gives its user the effects its text links."
             },
+            "spellAuraRings": {
+                "name": "Show spell auras as rings",
+                "hint": "A spell aura that marks a range (Repulsion, Overflowing Sorrow, Destructive Aura, Divine Aura…) is drawn as a ring around its caster at all times, not only in encounters or when hovered. While the system draws its own ring, this one steps aside."
+            },
+            "auraVisibility": {
+                "name": "Hide an aura (GM tool)",
+                "hint": "The GM's token HUD gets an Aura visibility button: each of the creature's auras can be shown, hidden from players or hidden for everyone (its ring, texture and highlight; the aura still works)."
+            },
             "removeDefeated": {
                 "name": "Defeated enemies leave the encounter",
                 "hint": "An enemy that drops to 0 Hit Points is marked defeated at once and removed from the combat tracker at the end of the current turn, so an undo or a reaction can still save it. Healed back above 0 later in the encounter, it returns at its old initiative. Creatures with regeneration are left alone."
@@ -622,6 +630,19 @@
         },
         "Lucky": {
             "Action": "That's My Number"
+        },
+        "AuraRings": {
+            "Button": "Aura visibility",
+            "Title": "Auras: {name}",
+            "Intro": "Hide an aura's ring, texture and highlight. It still works; only what's drawn changes.",
+            "None": "This creature has no auras.",
+            "Save": "Save",
+            "Cancel": "Cancel",
+            "Mode": {
+                "shown": "Shown",
+                "players": "Hidden from players",
+                "all": "Hidden for everyone"
+            }
         },
         "Sustain": {
             "Title": "Sustain: {name}",

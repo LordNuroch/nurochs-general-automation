@@ -311,6 +311,18 @@ turned off.
   with a warning. A creature that succeeded is reminded that those squares are difficult terrain. A creature that was
   outside and hasn't saved yet saves as it comes in, so it isn't stopped at the edge.
 
+### Aura rings (1.23.0)
+
+- **Spell auras you can see:** a spell aura that marks a range (Repulsion, Overflowing Sorrow, Reaper's Lantern,
+  Destructive Aura, Divine Aura…) is drawn as a ring around its caster at all times. The system only draws aura rings
+  in an encounter or when the token is hovered or selected; while it does, this ring steps aside so there aren't two.
+  Setting: "Show spell auras as rings" (on).
+- **Hide an aura (GM):** the token HUD gets an **Aura visibility** button on any creature with auras. Each aura (from
+  its abilities, its effects, or a spell aura) can be **Shown**, **Hidden from players** (you still see it) or **Hidden
+  for everyone**. Hiding takes away its ring, its texture (the animated image some auras have, which players see even
+  on enemies) and its hover highlight; the aura still works. It's kept on the creature (on an unlinked token, that
+  token). Setting: "Hide an aura (GM tool)" (on).
+
 ## Exploration and encounters
 
 - **Exploration activities as effects:** the activity a character picks on the party sheet shows on its token (Scout
@@ -605,6 +617,8 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Roll Strike damage on a hit | everyone's Strikes |
 | Secret actions with saves get a public card | on |
 | Set targets button | on |
+| Show spell auras as rings | on |
+| Hide an aura (GM tool) | on |
 | Sustain window | on |
 | Defeated enemies leave the encounter | on (enemies) |
 | Mark enemies dead at 0 Hit Points | on |
