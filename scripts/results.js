@@ -341,6 +341,15 @@ function saveOrText(intro) {
         const tailStart = sentence.toLowerCase().lastIndexOf(" or ");
         let tail = tailStart >= 0 ? sentence.slice(tailStart + 4) : m[1];
         const crit = tail.match(/\(([^)]*?)\bon a critical failure\)/i) ?? tail.match(/,? and (.*?) on a critical failure/i);
+        // "pushed 10 feet away from you (or 20 feet on a critical failure)": only the distance changes
+        const farther = crit?.[1]?.match(/^\s*or (\d+) feet\s*$/i);
+        if (farther) {
+            tail = tail.replace(crit[0], "");
+            const subject = `The creature ${tail.replace(/^\s*(?:be|become)\b/i, "is").replace(/\s*\.?\s*$/, ".")}`;
+            out.failure += ` ${subject}`;
+            out.criticalFailure += ` ${subject.replace(/\b\d+ feet\b/, `${farther[1]} feet`)}`;
+            continue;
+        }
         if (crit) {
             out.criticalFailure += ` ${crit[1].replace(/^\s*plus\s+/i, "")}.`;
             tail = tail.replace(crit[0], "");
@@ -465,7 +474,7 @@ const OFF_GUARD = "Compendium.pf2e.conditionitems.Item.AJh5ex99aV6VTggg";
  * Apply what one result does. `self` is the ability's user, `other` its target (or the saver). Returns a record of
  * the steps, for undo, and a short summary.
  */
-export async function applyOutcome({ item, degree, side = "check", self, selfToken = null, other = null, otherToken = null, allies = [], roll = null, html = null, record = null, label = null, adjustLink = null }) {
+export async function applyOutcome({ item, degree, side = "check", self, selfToken = null, other = null, otherToken = null, allies = [], roll = null, html = null, record = null, label = null, adjustLink = null, noDamage = false, moveAnchor = null }) {
     const degreeKey = typeof degree === "number" ? DEGREES[degree] : degree;
     record ??= { steps: [], summary: [] };
     if (!degreeKey || !self) return record;
@@ -480,7 +489,7 @@ export async function applyOutcome({ item, degree, side = "check", self, selfTok
         for (const [actor, token] of recipients) {
             if (!actor) continue;
             try {
-                await applyPart(record, part, { actor, token, self, selfToken, other, otherToken, item, name, img, degreeKey, roll, adjustLink });
+                await applyPart(record, part, { actor, token, self, selfToken, other, otherToken, item, name, img, degreeKey, roll, adjustLink, noDamage, moveAnchor });
             } catch (err) {
                 warn(`Result of ${name}`, err);
             }
@@ -489,7 +498,7 @@ export async function applyOutcome({ item, degree, side = "check", self, selfTok
     return record;
 }
 
-async function applyPart(record, partIn, { actor, token, self, selfToken, other, otherToken, item, name, img, degreeKey, roll, adjustLink = null }) {
+async function applyPart(record, partIn, { actor, token, self, selfToken, other, otherToken, item, name, img, degreeKey, roll, adjustLink = null, noDamage = false, moveAnchor = null }) {
     let part = partIn;
     const time = timing(part.duration, { self, selfToken, other, otherToken, recipient: actor });
     const originFor = () => (time?.from === "turn" ? [time.turnActor, time.turnToken] : [self, selfToken]);
@@ -591,7 +600,8 @@ async function applyPart(record, partIn, { actor, token, self, selfToken, other,
         said.push(doc.name);
     }
 
-    // Damage, healing, temporary HP
+    // Damage, healing, temporary HP (not when the caller rolls those itself: Spell Automation)
+    if (noDamage) part = { ...part, damage: [], heal: null, temp: null };
     for (const formula of part.damage) {
         const amount = await rollAndApply(record, token, formula, { origin: self, flavor: name, rollData: item?.getRollData?.() ?? self?.getRollData?.() ?? {} });
         if (amount !== null) said.push(t("Results.Damage", { formula: formula.replace(/[()]/g, "") }));
@@ -613,9 +623,11 @@ async function applyPart(record, partIn, { actor, token, self, selfToken, other,
     }
 
     // Pushed or pulled
-    if (part.move && actor !== self && token && versus[1] && token.parent === versus[1].parent) {
+    // toward or away from another point when asked ("toward the center" of an area)
+    const anchor = moveAnchor ?? versus[1];
+    if (part.move && actor !== self && token && anchor && (moveAnchor || token.parent === anchor.parent)) {
         const from = { x: token.x, y: token.y };
-        const dest = part.move.dir === "away" ? pushDestination(token, versus[1], part.move.feet) : pullDestination(token, versus[1], part.move.feet);
+        const dest = part.move.dir === "away" ? pushDestination(token, anchor, part.move.feet) : pullDestination(token, anchor, part.move.feet);
         if (dest.x !== from.x || dest.y !== from.y) {
             record.steps.push({ kind: "move", token: token.uuid, x: from.x, y: from.y });
             await moveTo(token, dest);

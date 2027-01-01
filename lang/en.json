@@ -415,6 +415,14 @@
             "conditionDC": {
                 "name": "Condition DCs",
                 "hint": "A condition caused by a save keeps that save's DC, shown in its tooltip (to players only when PF2e would show the DC). Sickened gets a Retch button: one action, a Fortitude save against that DC, lowering sickened by 1 (2 on a critical success). If nobody knows the DC, the GM is asked once."
+            },
+            "auraMovement": {
+                "name": "Spell auras that limit movement",
+                "hint": "For Repulsion and the like: a creature that failed its save can't move closer to the caster inside the area. A player's move is stopped; the GM's move goes ahead, for forced movement, with a warning. A creature that succeeded is reminded that those squares are difficult terrain."
+            },
+            "secretSaveOutcomes": {
+                "name": "Players see the result of secret saves",
+                "hint": "An NPC save rolled in secret shows its result (success, failure…) to players, marked \"rolled in secret\", but not the total or the roll. Off: players see only \"Rolled in secret\". PF2e's own setting for hiding check outcomes from players still wins."
             }
         },
         "Degree": {
@@ -1144,6 +1152,11 @@
                 "items": "Items",
                 "display": "Display (each user)"
             }
+        },
+        "Aura": {
+            "Blocked": "{name} can't move closer to {caster} inside {spell}.",
+            "BlockedGM": "{name} failed against {caster}'s {spell}: it can't move closer voluntarily. Moved anyway (forced movement?).",
+            "Difficult": "{name} is moving closer to {caster} inside {spell}: each square is difficult terrain."
         }
     }
 }

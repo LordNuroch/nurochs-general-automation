@@ -1367,10 +1367,12 @@ function areaOriginOf(message) {
     return { doc: { x: o.x, y: o.y, width: o.width ?? 1, height: o.height ?? 1, shape: o.shape ?? 0, _source: { shape: o.shape ?? 0 } }, burstRange: use.burstRange ?? null };
 }
 
-/** Class Automation asked to decide the area's shape first: wait for its answer (up to a minute) */
+/** Class or Spell Automation asked to decide the area's shape first: wait for its answer (up to a minute) */
 async function areaShapeFor(message) {
-    const read = () => (game.messages?.get?.(message.id) ?? message)?.flags?.[CLASS_MOD] ?? {};
-    if (!read().areaPending) return null;
+    const flags = () => (game.messages?.get?.(message.id) ?? message)?.flags ?? {};
+    const from = flags()[CLASS_MOD]?.areaPending ? CLASS_MOD : flags()[SPELL_MOD]?.areaPending ? SPELL_MOD : null;
+    if (!from) return null;
+    const read = () => flags()[from] ?? {};
     for (let i = 0; i < 120 && !read().areaShape; i++) await new Promise((r) => setTimeout(r, 500));
     return read().areaShape ?? null;
 }
@@ -1703,6 +1705,10 @@ function breakdownHtml(d, { title = "", showDc = false } = {}) {
 function renderStoredSaves(message, html) {
     const root = html instanceof HTMLElement ? html : html?.[0];
     if (!root) return;
+    // Only on the card that asks for the saves (the spell or ability card, a secret action's stand-in, a GM save card):
+    // never again on its damage card, save cards or attack rolls
+    const asks = isUseMessage(message) || !!message.flags?.[MOD]?.proxyOf || (Array.isArray(message.flags?.[MOD]?.saveRequests) && !(message.rolls?.length > 0));
+    if (!asks) return;
     const saves = storedSaves(message);
     const requests = setting("hideSaveCards") ? saveRequestsOf(message) : [];
     const primary = requests[0] ?? null;
@@ -1718,6 +1724,9 @@ function renderStoredSaves(message, html) {
     const statLabel = (stat) => game.i18n.localize(CONFIG.PF2E?.saves?.[stat] ?? stat ?? "");
     const showDc = game.user.isGM || setting("showDcToPlayers") === true;
     const secretFor = (d) => d.private && !game.user.isGM;
+    // a secret save's result (not its numbers) shows to players, unless PF2e's own setting hides check outcomes
+    const outcomeShown = setting("secretSaveOutcomes") !== false && (game.pf2e?.settings?.metagame?.results ?? true) !== false;
+    const secretTag = (d) => (outcomeShown ? `${chipHtml(d)} <span class="nga-save-quiet">${esc(t("Saves.SecretShort"))}</span>` : `<span class="nga-save-quiet">${esc(t("Saves.Secret"))}</span>`);
     // A result: its degree as a tag and its total, with the roll's breakdown on hover
     const chipHtml = (d) => `<span class="nga-chip nga-chip-${esc(d.success)}">${esc(degreeLabel(d.success))}</span>`;
     const totalHtml = (d, stat) => {
@@ -1767,7 +1776,7 @@ function renderStoredSaves(message, html) {
         const buttons = [];
         const notes = [];
         if (showPrimary) {
-            if (d.success && secretFor(d)) tag = `<span class="nga-save-quiet">${esc(t("Saves.Secret"))}</span>`;
+            if (d.success && secretFor(d)) tag = secretTag(d);
             else if (d.success) {
                 tag = chipHtml(d);
                 total = totalHtml(d);
@@ -1786,7 +1795,7 @@ function renderStoredSaves(message, html) {
         for (const r of extras) {
             const e = d.extra?.[r.statistic];
             const stat = `<span class="nga-save-stat">${esc(statLabel(r.statistic))}</span>`;
-            if (e?.success && secretFor(e)) subs.push(`${stat}<span class="nga-save-quiet">${esc(t("Saves.Secret"))}</span>`);
+            if (e?.success && secretFor(e)) subs.push(`${stat}${secretTag(e)}`);
             else if (e?.success) {
                 subs.push(`${stat}${chipHtml(e)}${totalHtml(e, r.statistic)}`);
                 buttons.push(...tools(token, e, r.statistic, r.statistic));

@@ -55,7 +55,10 @@ whose text asks for a save.
   the GM instead (setting: "Player saves: ask the GM when the player isn't here").
 - **Where they go:** PF2e Toolbelt Target Helper's save section when the card has one; otherwise a **Saves** list at the
   bottom of the card: a row per creature with its picture, name, a coloured result tag and its total, and "Waiting for
-  …'s roll" for anyone who hasn't rolled. Private NPC saves show "Rolled in secret" to players, with no number.
+  …'s roll" for anyone who hasn't rolled. Private NPC saves show players their result (success, failure…) marked "rolled in secret",
+  but no total and no roll details (setting "Players see the result of secret saves", on; PF2e's own setting for hiding
+  check outcomes still wins). The Saves list is only on the card that asks for the saves, not repeated on its damage
+  card (from 1.17.1).
 - **Hover a total** to see how it was made: the d20, each modifier that applied (ones that didn't apply are left out),
   the total, and, after a reroll or the GM's adjustment, the first roll or what it was before.
 - **The DC** shows only to the GM (in the list's header and each breakdown, and in the save prompt) unless **Show the
@@ -249,7 +252,17 @@ turned off.
 - **Dehydrate:** water and plant creatures get a result one degree worse on its save.
 - **Spell auras (Bane, Malediction):** enemies who come into the aura save; one who failed loses the penalty while
   it's outside and gets it back, without a new save, when it comes back. Sustaining the spell grows the aura 10 feet
-  and enemies inside who weren't affected save again.
+  and enemies inside who weren't affected save again. When the aura ends, the effects it gave go with it (from 1.16.0).
+- **Spell auras with a result for each creature (Repulsion, from 1.16.0):** every creature, allies included, saves once,
+  either on the card or when it first comes in. It keeps that result for the casting, so leaving and coming back means
+  no new save. The aura shows as a ring that follows the caster.
+- **More spell aura kinds (from 1.17.0), for Spell Automation's aura spells:** "allies only", "no save" (everyone inside
+  has the effect, the caster too when it says so), "a save at the start of a turn inside", "a new save each round with
+  an effect that lasts after leaving" (Nymph's Grace) and different effects for undead (Reaper's Lantern).
+- **Spell auras that limit movement** (setting on by default): a creature that failed against Repulsion can't move
+  closer to the caster inside the area. A player's move is stopped; the GM's move goes ahead, for forced movement,
+  with a warning. A creature that succeeded is reminded that those squares are difficult terrain. A creature that was
+  outside and hasn't saved yet saves as it comes in, so it isn't stopped at the edge.
 
 ## Exploration and encounters
 
@@ -449,6 +462,7 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Battle Medicine | on |
 | Temporarily immune | on |
 | Roll NPC saves privately | on |
+| Players see the result of secret saves | on |
 | Roll NPC saves automatically | on |
 | Ask players to roll saves | on |
 | Player saves: ask the GM when the player isn't here | on |

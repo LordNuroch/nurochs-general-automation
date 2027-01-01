@@ -56,6 +56,7 @@ function registerSettings() {
     reg("battleMedicine", { type: Boolean, default: true });
     reg("immunities", { type: Boolean, default: true });
     reg("privateNpcSaves", { type: Boolean, default: true });
+    reg("secretSaveOutcomes", { type: Boolean, default: true });
     reg("selfEffects", { type: Boolean, default: true });
     const rerender = () => Turns.scheduleRender();
     reg("actionTracker", { type: Boolean, default: true, onChange: rerender });
@@ -71,6 +72,7 @@ function registerSettings() {
     reg("strikeNotes", { type: Boolean, default: true });
     reg("monsterFollowUps", { type: String, default: "ask", choices: { ask: `${MOD}.Settings.monsterFollowUps.ask`, always: `${MOD}.Settings.monsterFollowUps.always`, off: `${MOD}.Settings.monsterFollowUps.off` } });
     reg("monsterAuras", { type: Boolean, default: true });
+    reg("auraMovement", { type: Boolean, default: true });
     reg("auraTargets", { type: String, default: "text", choices: { text: `${MOD}.Settings.auraTargets.text`, enemies: `${MOD}.Settings.auraTargets.enemies`, all: `${MOD}.Settings.auraTargets.all` } });
     reg("actionEffects", { type: Boolean, default: true });
     reg("otherConsumables", { type: Boolean, default: true });
@@ -165,9 +167,9 @@ Hooks.once("init", () => {
         module: MOD,
         title: `${MOD}.SettingsWindow.title`,
         categories: [
-            { id: "saves", label: `${MOD}.SettingsWindow.Cat.saves`, keys: ["promptPlayerSaves", "autoRollPlayerSaves", "savePromptGM", "rollNpcSaves", "privateNpcSaves", "showDcToPlayers", "hideSaveCards", "playerSaveCards", "rollTools", "retargetButton", "itemSaveButton", "secretActionCards"] },
+            { id: "saves", label: `${MOD}.SettingsWindow.Cat.saves`, keys: ["promptPlayerSaves", "autoRollPlayerSaves", "savePromptGM", "rollNpcSaves", "privateNpcSaves", "secretSaveOutcomes", "showDcToPlayers", "hideSaveCards", "playerSaveCards", "rollTools", "retargetButton", "itemSaveButton", "secretActionCards"] },
             { id: "damage", label: `${MOD}.SettingsWindow.Cat.damage`, keys: ["damageRows", "hideSystemDamageButtons", "damageTotal", "autoApplyDamage", "autoRollStrikeDamage", "applyPersistentEachTurn", "persistentRecovery", "assistedRecovery"] },
-            { id: "results", label: `${MOD}.SettingsWindow.Cat.results`, keys: ["abilityResults", "skillResults", "announceResults", "selfEffects", "actionEffects", "strikeNotes", "maneuvers", "monsterFollowUps", "monsterAuras", "auraTargets", "incapacitation", "demoralizeLanguage", "immunities", "effectSources", "conditionDC", "classGate"] },
+            { id: "results", label: `${MOD}.SettingsWindow.Cat.results`, keys: ["abilityResults", "skillResults", "announceResults", "selfEffects", "actionEffects", "strikeNotes", "maneuvers", "monsterFollowUps", "monsterAuras", "auraTargets", "auraMovement", "incapacitation", "demoralizeLanguage", "immunities", "effectSources", "conditionDC", "classGate"] },
             { id: "turns", label: `${MOD}.SettingsWindow.Cat.turns`, keys: ["reduceConditions", "ongoingSaves", "sustainCheck", "readiedActions", "actionTracker", "trackerCountMoves", "trackerPanel", "flatChecks", "selfFlatChecks", "allSpellsAuditory", "weaponSweep", "weaponBackswing", "weaponForceful", "weaponTwin"] },
             { id: "areas", label: `${MOD}.SettingsWindow.Cat.areas`, keys: ["autoPlaceAreas", "cleanupAreas", "terrainHazards", "terrainBalance", "terrainIgnoreFromText", "terrainFromAbilities", "terrainMoveWarnings"] },
             { id: "afflictions", label: `${MOD}.SettingsWindow.Cat.afflictions`, keys: ["afflictions", "secretAfflictions", "treatWounds", "treatWoundsOptions", "battleMedicine", "potions", "otherConsumables", "breathing"] },
@@ -207,7 +209,7 @@ Hooks.once("init", () => {
             ask: (actor, data, timeout) => askOwner(actor, data, timeout ?? 120_000),
             applyAsGM: (data) => asGM({ action: "ngaApplyText", ...data }),
             rollSave: (token, data) => rollSave(token, data),
-            auras: { start: Auras.startSpellAura, grow: Auras.growSpellAura },
+            auras: { start: Auras.startSpellAura, grow: Auras.growSpellAura, record: Auras.recordResult, find: Auras.spellAuraFor },
             announce: (record, data) => Results.announce(record, data),
             openSecretRollDialog: SecretRolls.openRequestDialog,
             takeTenMinutes: Rest.takeTenMinutes,
@@ -323,6 +325,8 @@ Hooks.once("ready", () => {
             Rules.onTurn(combatant, "turnStart").catch((err) => warn("Rules", err));
         }
     });
+    // Spell auras that limit movement (Repulsion): on the mover's client, before the move
+    Hooks.on("preUpdateToken", (doc, changes, options) => (on() ? Auras.checkMove(doc, changes, options) : true));
     Hooks.on("updateToken", (doc, changes, options) => {
         if (!on() || !isActiveGM()) return;
         Turns.onTokenMoved(doc, changes, options).catch((err) => warn("Action tracker", err));
@@ -424,6 +428,7 @@ Hooks.once("ready", () => {
     });
     Hooks.on("deleteItem", (item) => {
         if (on() && isActiveGM()) Rules.onItem(item, false).catch((err) => warn("Rules", err));
+        if (on() && isActiveGM()) Auras.onItemDeleted(item).catch((err) => warn("Auras", err));
     });
     globalThis.NurochIncapacitation = (ctx, actor) => (on() ? Extras.withoutIncapacitation(ctx, actor) : null);
 
