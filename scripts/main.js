@@ -245,6 +245,7 @@ Hooks.once("setup", () => {
 
 Hooks.once("ready", () => {
     if (game.system?.id !== "pf2e") return;
+    PerCharacter.migrateFromCharacters().catch((err) => warn("Automation per player", err));
 
     // Registered after the save engine's (setup), so the targets it records are there to check
     Hooks.on("preCreateChatMessage", (message, _data, _options, userId) => {

@@ -400,9 +400,9 @@
                 "hint": "After Ready, the player says the trigger and the action. Their token shows it, the card gets a Use it now button (spending the reaction; a Strike is rolled), and it ends at the start of their next turn. On by default."
             },
             "perCharacterMenu": {
-                "name": "Automation per character",
+                "name": "Automation per player",
                 "label": "Open the panel",
-                "hint": "Switch each module's automation off for a character (also a button in the GM's token tools). Everything is on until you change it."
+                "hint": "Switch each module's automation off for a player, covering every creature they own (also a button in the GM's token tools). Everything is on until you change it."
             },
             "secretAfflictions": {
                 "name": "Secret afflictions",
@@ -1093,10 +1093,10 @@
             }
         },
         "PerCharacter": {
-            "Title": "Automation per character",
-            "Tool": "Automation per character",
-            "Intro": "Untick a module to stop it automating what that character does. Effects from other creatures still reach them, and chat buttons still show.",
-            "NoOne": "No characters owned by players.",
+            "Title": "Automation per player",
+            "Tool": "Automation per player",
+            "Intro": "Untick a module to stop it automating what that player's creatures do: their characters, familiars, companions and any they get later. Effects from other creatures still reach them, and chat buttons still show.",
+            "NoOne": "No players in this world yet.",
             "Save": "Save",
             "Cancel": "Cancel",
             "Saved": "Automation changed for {n} switches.",
@@ -1106,7 +1106,10 @@
                 "spell": "Spells",
                 "class": "Class",
                 "reaction": "Reactions"
-            }
+            },
+            "NoCreatures": "owns no creatures yet",
+            "MovedTitle": "Automation is now set per player",
+            "MovedLine": "{user}: {module} off (it was off for {actor})"
         },
         "Sources": {
             "From": "From",
