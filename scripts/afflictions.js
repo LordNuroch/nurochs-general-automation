@@ -13,6 +13,11 @@ import {
     conditionsIn, grantRules, damageIn, rollDamage, rollSave, note, degreeLabel, now, sectionsOf, inheritsFrom, onGM, asGM,
 } from "./util.js";
 
+/** Secret afflictions (GM option): the GM rolls the saves, damage rolls and notes go to the GM only, and the
+ * effect is hidden from players (unidentified, no token icon) */
+const secret = () => setting("secretAfflictions") === true;
+const noteFor = (actor) => ({ actor, owners: !secret() });
+
 /* -------------------------------------------- */
 /*  Reading an affliction                       */
 /* -------------------------------------------- */
@@ -120,7 +125,8 @@ function effectData(state, img) {
             slug: `${MOD}-affliction-${state.slug}`,
             description: { value: lines.join("") },
             duration: { value: -1, unit: "unlimited", expiry: null, sustained: false },
-            tokenIcon: { show: true },
+            tokenIcon: { show: !secret() },
+            unidentified: secret(),
             badge: state.onsetUntil ? null : { type: "counter", value: state.stage, max: state.stages.length },
             rules: stage ? grantRules(stage.conditions) : [],
         },
@@ -160,9 +166,9 @@ async function enterStage(token, old, state, img, { reason }) {
     const effect = await writeState(actor, old, state, img);
     const source = state.source ? fromUuidSync(state.source) : null;
     for (const formula of stage.damage) {
-        await rollDamage(formula, token, { flavor: t("Affliction.DamageFlavor", { name: esc(state.name), stage: state.stage }), origin: source, rollOptions: state.traits.map((tr) => `item:trait:${tr}`) });
+        await rollDamage(formula, token, { flavor: t("Affliction.DamageFlavor", { name: esc(state.name), stage: state.stage }), origin: source, rollOptions: state.traits.map((tr) => `item:trait:${tr}`), secret: secret() });
     }
-    await note(t("Affliction.Entered", { target: esc(token.name), name: esc(state.name), stage: state.stage, text: esc(stage.text), reason }), { actor });
+    await note(t("Affliction.Entered", { target: esc(token.name), name: esc(state.name), stage: state.stage, text: esc(stage.text), reason }), noteFor(actor));
     if (stage.death) await note(t("Affliction.Death", { target: esc(token.name), name: esc(state.name) }), { actor, owners: false });
     return effect;
 }
@@ -218,7 +224,7 @@ export async function onInitialSave({ item: given, token, degree, dc, source }) 
     if (aff.onset) {
         state.onsetUntil = now() + aff.onset;
         const created = await writeState(actor, null, state, item?.img);
-        await note(t("Affliction.Onset", { target: esc(token.name), name: esc(aff.name), stage: state.stage }), { actor });
+        await note(t("Affliction.Onset", { target: esc(token.name), name: esc(aff.name), stage: state.stage }), noteFor(actor));
         return created?.id ?? null;
     }
     const created = await enterStage(token, null, state, item?.img, { reason: t("Affliction.Failed", { result: degreeLabel(degree) }) });
@@ -234,7 +240,7 @@ export async function tick(token) {
         const t0 = now();
         if (state.endsAt && t0 >= state.endsAt) {
             await effect.delete().catch(() => {});
-            await note(t("Affliction.Expired", { target: esc(token.name), name: esc(state.name) }), { actor: token.actor });
+            await note(t("Affliction.Expired", { target: esc(token.name), name: esc(state.name) }), noteFor(token.actor));
             continue;
         }
         if (state.onsetUntil) {
@@ -244,7 +250,7 @@ export async function tick(token) {
         if (!state.dueAt || t0 < state.dueAt) continue;
         state.dueAt = null;
         await effect.update({ [`flags.${MOD}.affliction.dueAt`]: null }).catch(() => {});
-        const degree = await rollSave(token, { statistic: state.statistic, dc: state.dc, label: t("Affliction.SaveLabel", { name: state.name, stage: state.stage }), traits: state.traits });
+        const degree = await rollSave(token, { statistic: state.statistic, dc: state.dc, label: t("Affliction.SaveLabel", { name: state.name, stage: state.stage }), traits: state.traits, secret: secret() });
         if (degree === null) {
             // nobody rolled: try again next time
             await effect.update({ [`flags.${MOD}.affliction.dueAt`]: t0 }).catch(() => {});
@@ -270,7 +276,7 @@ async function applySaveResult(token, effect, state, img, degree) {
     const result = degreeLabel(degree);
     if (next < 1) {
         await effect.delete().catch(() => {});
-        await note(t("Affliction.Cured", { target: esc(token.name), name: esc(state.name), result }), { actor: token.actor });
+        await note(t("Affliction.Cured", { target: esc(token.name), name: esc(state.name), result }), noteFor(token.actor));
         return;
     }
     if (change === 0) {
@@ -279,7 +285,7 @@ async function applySaveResult(token, effect, state, img, degree) {
         const wait = await intervalOf(stage);
         state.dueAt = wait ? now() + wait : null;
         await effect.update({ [`flags.${MOD}.affliction`]: state }).catch(() => {});
-        await note(t("Affliction.Held", { target: esc(token.name), name: esc(state.name), result }), { actor: token.actor });
+        await note(t("Affliction.Held", { target: esc(token.name), name: esc(state.name), result }), noteFor(token.actor));
         return;
     }
     state.stage = Math.min(state.stages.length, next);
@@ -326,6 +332,6 @@ export async function cure(token, effect, { reason = "" } = {}) {
     const state = effect?.flags?.[MOD]?.affliction;
     if (!state) return false;
     await effect.delete().catch(() => {});
-    await note(t("Affliction.CuredBy", { target: esc(token?.name ?? ""), name: esc(state.name), reason }), { actor: token?.actor ?? null });
+    await note(t("Affliction.CuredBy", { target: esc(token?.name ?? ""), name: esc(state.name), reason }), noteFor(token?.actor ?? null));
     return true;
 }

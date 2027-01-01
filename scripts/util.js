@@ -176,12 +176,13 @@ export function damageRollClass() {
 }
 
 /** Roll damage, show it, and apply it to a token (GM side) */
-export async function rollDamage(formula, token, { flavor = "", origin = null, rollOptions = [] } = {}) {
+export async function rollDamage(formula, token, { flavor = "", origin = null, rollOptions = [], secret = false } = {}) {
     const RollClass = damageRollClass();
     if (!RollClass || !token?.actor) return null;
     try {
         const roll = await new RollClass(formula.startsWith("{") ? formula : `{${formula}}`).evaluate();
-        await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: origin ?? token.actor }), flavor: `<div class="nga-flavor">${flavor}</div>`, flags: { [MOD]: { display: true } } }).catch(() => {});
+        // A secret roll goes to the GM only
+        await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: origin ?? token.actor }), flavor: `<div class="nga-flavor">${flavor}</div>`, flags: { [MOD]: { display: true } } }, secret ? { rollMode: "gmroll" } : {}).catch(() => {});
         await token.actor.applyDamage({ damage: roll, token, rollOptions: new Set(rollOptions) });
         return roll;
     } catch (err) {
@@ -282,29 +283,31 @@ export async function asGM(data) {
  * item's traits as roll options so bonuses against poison, disease and the like still apply.
  * Resolves to 0-3, or null if nobody rolled.
  */
-export async function rollSave(token, { statistic, dc, label, traits = [], extraRollOptions = [], check = false }) {
+export async function rollSave(token, { statistic, dc, label, traits = [], extraRollOptions = [], check = false, secret = false }) {
     const actor = token?.actor;
     if (!actor || typeof dc !== "number") return null;
     const options = [MARK, ...traits.flatMap((tr) => [tr, `item:trait:${tr}`]), ...extraRollOptions];
+    // Hidden (secret afflictions): players still roll, but the prompt and the roll name only the save, and the DC
+    // follows PF2e's "show DCs" setting; an NPC's roll is blind
     if (isPlayerCreature(actor)) {
-        const answer = await askOwner(actor, { kind: "rollSave", token: token.uuid, statistic, dc, label, options, check }, 600_000);
+        const answer = await askOwner(actor, { kind: "rollSave", token: token.uuid, statistic, dc, label: secret ? null : label, options, check, hidden: secret }, 600_000);
         return typeof answer === "number" ? answer : null;
     }
-    return doRollSave(token, { statistic, dc, label, options, secret: setting("privateNpcSaves") });
+    return doRollSave(token, { statistic, dc, label, options, secret: secret || setting("privateNpcSaves") });
 }
 
-async function doRollSave(token, { statistic, dc, label, options, secret = false }) {
+async function doRollSave(token, { statistic, dc, label, options, secret = false, hidden = false }) {
     const stat = token.actor?.saves?.[statistic] ?? token.actor?.getStatistic?.(statistic);
     if (!stat) return null;
     let degree = null;
     try {
         const roll = await stat.roll({
-            dc: { value: dc },
+            dc: hidden ? { value: dc, visible: false } : { value: dc },
             token,
             extraRollOptions: options,
             skipDialog: true,
             rollMode: secret ? "blindroll" : undefined,
-            label,
+            label: label ?? undefined,
             callback: (_r, outcome) => {
                 degree = DEGREES.indexOf(outcome);
             },
@@ -322,14 +325,14 @@ onAsk("rollSave", async (data) => {
     const statName = game.i18n.localize(CONFIG.PF2E?.saves?.[data.statistic] ?? CONFIG.PF2E?.skills?.[data.statistic]?.label ?? data.statistic);
     const go = await foundry.applications.api.DialogV2.confirm({
         window: { title: t(data.check ? "Save.CheckTitle" : "Save.Title", { name: token.name }), icon: "fa-solid fa-dice-d20" },
-        content: `<p>${t(data.check ? "Save.CheckPrompt" : "Save.Prompt", { name: esc(token.name), save: esc(statName), dc: data.dc, what: esc(data.label ?? "") })}</p>`,
+        content: `<p>${data.hidden ? t("Save.HiddenPrompt", { name: esc(token.name), save: esc(statName) }) : t(data.check ? "Save.CheckPrompt" : "Save.Prompt", { name: esc(token.name), save: esc(statName), dc: data.dc, what: esc(data.label ?? "") })}</p>`,
         yes: { label: t("Save.Roll"), icon: "fa-solid fa-dice-d20" },
         no: { label: t("Save.Later") },
         rejectClose: false,
         modal: false,
     }).catch(() => false);
     if (!go) return null;
-    return doRollSave(token, { statistic: data.statistic, dc: data.dc, label: data.label, options: data.options ?? [MARK] });
+    return doRollSave(token, { statistic: data.statistic, dc: data.dc, label: data.label, options: data.options ?? [MARK], hidden: !!data.hidden });
 });
 
 /** GM helpers anyone can call */

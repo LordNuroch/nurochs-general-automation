@@ -371,6 +371,7 @@ like Goblin Pox), it's afflicted.
 - **When the next save happens:** in an encounter, it's checked at the end of the afflicted creature's turn. Outside an encounter, it's checked as game time passes.
 - **Bonuses against poison and disease:** the save carries the affliction's traits, so bonuses like Treat Poison's apply.
 - **A stage that kills:** you get a note to apply it yourself.
+- **Secret afflictions (off by default):** for games where players shouldn't know what's in their veins. Players are still asked to roll their own saves, but the prompt and the roll name only the save (Fortitude, say), not the affliction, and the DC shows only if PF2e's "show DCs" setting is on. Stage damage rolls and all affliction notes go to the GM only. The effect has no token icon and shows to players as an unidentified effect. NPCs' saves are rolled blind.
 
 ## Saves at the end of each turn
 
@@ -419,6 +420,7 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 |---|---|
 | Enable general automation | on |
 | Afflictions | on |
+| Secret afflictions | off |
 | Saves at the end of each turn | on |
 | Treat Wounds | on |
 | Battle Medicine | on |

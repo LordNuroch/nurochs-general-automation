@@ -403,6 +403,10 @@
                 "name": "Automation per character",
                 "label": "Open the panel",
                 "hint": "Switch each module's automation off for a character (also a button in the GM's token tools). Everything is on until you change it."
+            },
+            "secretAfflictions": {
+                "name": "Secret afflictions",
+                "hint": "Hides poisons, diseases and curses from players. Players still get asked to roll their own saves, but the prompt and the roll only name the save (the DC shows only if PF2e's \"show DCs\" setting is on). The stage damage rolls and notes go to the GM only, and the effect is hidden (no token icon, shown as unidentified). NPC saves are rolled blind. Off by default."
             }
         },
         "Degree": {
@@ -417,7 +421,8 @@
             "Roll": "Roll",
             "Later": "Not now",
             "CheckTitle": "{name}: check",
-            "CheckPrompt": "<strong>{name}</strong> rolls {save} (DC {dc}) for {what}."
+            "CheckPrompt": "<strong>{name}</strong> rolls {save} (DC {dc}) for {what}.",
+            "HiddenPrompt": "<strong>{name}</strong> rolls a {save} save."
         },
         "Affliction": {
             "Name": "Affliction",

@@ -48,6 +48,7 @@ function registerSettings() {
         });
     reg("enabled", { type: Boolean, default: true });
     reg("afflictions", { type: Boolean, default: true });
+    reg("secretAfflictions", { type: Boolean, default: false });
     reg("ongoingSaves", { type: Boolean, default: true });
     reg("treatWounds", { type: Boolean, default: true });
     reg("treatWoundsOptions", { type: Boolean, default: true });
