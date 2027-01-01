@@ -310,7 +310,9 @@ export function render() {
     const log = state.log?.length
         ? `<div class="nga-tracker-log">${state.log.map((e) => `${esc(e.label)}${e.cost > 1 ? ` ×${e.cost}` : ""}${e.move ? ` (${e.feet} ft)` : ""}`).join(", ")}</div>`
         : "";
-    const waiting = reminders(actor, state, combatant).filter((r) => left > 0 || r.done);
+    // Sustain: the Sustain window's rows, here instead of in a window of their own
+    const sustainRows = Sustain.on() ? Sustain.rowsHtml(combatant) : "";
+    const waiting = reminders(actor, state, combatant).filter((r) => r.kind !== "sustain" || !sustainRows).filter((r) => left > 0 || r.done);
     const remind = waiting.length
         ? `<ul class="nga-tracker-remind">${waiting
               .map((r) => `<li class="${r.done ? "done" : ""}" data-key="${esc(r.key)}"><i class="fa-solid ${r.kind === "shield" ? "fa-shield-halved" : "fa-hourglass-half"}"></i> ${esc(r.kind === "sustain" ? t("Tracker.Sustain", { name: r.name }) : r.name)}</li>`)
@@ -321,7 +323,8 @@ export function render() {
             <span class="nga-tracker-left ${left < 0 ? "over" : ""}">${esc(t("Tracker.Left", { left: Math.max(0, left), total }))}</span>
             <span class="nga-tracker-adjust"><button type="button" data-total="-1" data-tooltip="${esc(t("Tracker.Fewer"))}">−</button><button type="button" data-total="1" data-tooltip="${esc(t("Tracker.More"))}">+</button></span>
         </header>
-        <div class="nga-pips">${pips.join("")}</div>${why}${log}${remind}`;
+        <div class="nga-pips">${pips.join("")}</div>${why}${log}${sustainRows}${remind}`;
+    if (sustainRows) Sustain.bindRows(panel, combatant);
     const send = (data) => asGM({ action: "trackerSet", combatant: combatant.uuid, ...data });
     for (const pip of panel.querySelectorAll(".nga-pip")) {
         pip.addEventListener("click", () => {

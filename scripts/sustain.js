@@ -4,7 +4,8 @@
  * areas that can be Sustained. Each has a Sustain button (it spends the action on a short card, resets a sustained
  * area's timer and deals a spell's "when you Sustain" damage); a Sustained one shows a tick (click to take it back).
  * The system's own Sustain action, a card's Sustain button and Effortless Concentration count too. At the end of the
- * turn, anything not Sustained is offered to end (care.js asks).
+ * turn, anything not Sustained is offered to end (care.js asks). With the action tracker showing, the same rows are in
+ * the tracker instead of a window of their own.
  *
  * The GM's client keeps what was Sustained, on the combatant, for this turn only, so everyone sees the same.
  */
@@ -167,7 +168,8 @@ export function render() {
     } catch {
         shown = true;
     }
-    const list = on() && mine && shown ? sustainables(actor) : [];
+    // with the action tracker showing, Sustain is in it
+    const list = on() && mine && shown && !trackerShowing() ? sustainables(actor) : [];
     if (!list.length) {
         panel?.remove();
         return;
@@ -182,6 +184,18 @@ export function render() {
         makeDraggable(panel);
     }
     const done = doneKeys(combatant);
+    const waiting = list.filter((s) => !done.has(s.key)).length;
+    panel.innerHTML = `<header class="nga-tracker-head"><span class="nga-tracker-name">${esc(t("Sustain.Title", { name: combatant.name ?? actor.name }))}</span>
+        <span class="nga-tracker-left">${esc(waiting ? t("Sustain.Waiting", { n: waiting }) : t("Sustain.AllDone"))}</span></header>
+        ${rowsHtml(combatant, list)}
+        <div class="nga-tracker-why">${esc(t("Sustain.Foot"))}</div>`;
+    bindRows(panel, combatant, list);
+}
+
+/** The rows (a Sustain button each, or "Sustained" to take back): the Sustain window's, or the action tracker's */
+export function rowsHtml(combatant, list = sustainables(combatant?.actor)) {
+    if (!list.length) return "";
+    const done = doneKeys(combatant);
     const rows = list
         .map((s) => {
             const isDone = done.has(s.key);
@@ -192,20 +206,28 @@ export function render() {
             return `<li class="nga-sustain-row${isDone ? " done" : ""}"><span class="nga-sustain-name"><i class="fa-solid ${icon}"></i> ${esc(s.name)}</span>${button}</li>`;
         })
         .join("");
-    const waiting = list.filter((s) => !done.has(s.key)).length;
-    panel.innerHTML = `<header class="nga-tracker-head"><span class="nga-tracker-name">${esc(t("Sustain.Title", { name: combatant.name ?? actor.name }))}</span>
-        <span class="nga-tracker-left">${esc(waiting ? t("Sustain.Waiting", { n: waiting }) : t("Sustain.AllDone"))}</span></header>
-        <ul class="nga-sustain-list">${rows}</ul>
-        <div class="nga-tracker-why">${esc(t("Sustain.Foot"))}</div>`;
-    for (const b of panel.querySelectorAll("[data-key]")) {
+    return `<ul class="nga-sustain-list">${rows}</ul>`;
+}
+
+export function bindRows(root, combatant, list = sustainables(combatant?.actor)) {
+    for (const b of root.querySelectorAll(".nga-sustain-list [data-key]")) {
         b.addEventListener("click", async () => {
             b.disabled = true;
             const entry = list.find((s) => s.key === b.dataset.key);
             await sustainNow(combatant, entry).catch((err) => warn("Sustain", err));
         });
     }
-    for (const b of panel.querySelectorAll("[data-undo]")) {
+    for (const b of root.querySelectorAll(".nga-sustain-list [data-undo]")) {
         b.addEventListener("click", () => asGM({ action: "ngaSustainMark", combatant: combatant.uuid, key: b.dataset.undo, done: false }));
+    }
+}
+
+/** Is this user's action tracker showing (then Sustain goes in it, not in a window of its own)? */
+export function trackerShowing() {
+    try {
+        return setting("actionTracker") !== false && game.settings.get(MOD, "trackerPanel") !== false;
+    } catch {
+        return setting("actionTracker") !== false;
     }
 }
 

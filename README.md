@@ -407,11 +407,13 @@ every turn. Drag it by its name to move it.
   consumable, and moving your token (a Stride for each Speed's worth of movement; moves in a row add up). Reactions,
   free actions, damage rolls and saves aren't counted. Pushes and other forced moves aren't either.
 - **Fixing it:** click a pip to mark it spent or not spent, and the − and + buttons change the turn's total.
-- **Still waiting:** spells and areas you're Sustaining (ticked off from the Sustain window's record), and Raise a
-  Shield when you hold a shield that isn't raised. Click a reminder to tick it yourself.
+- **Sustain, in the tracker (1.22.1):** while the tracker shows, what you're Sustaining is in it, with the same
+  Sustain buttons as the Sustain window, and the separate window stays hidden.
+- **Still waiting:** Raise a Shield when you hold a shield that isn't raised. Click it to tick it yourself.
 
 ### Sustain window (1.22.0)
-Sustain works on its own, with or without the action tracker. During a creature's turn, a small window lists what it's
+Sustain works on its own, with or without the action tracker: when the tracker shows (the action tracker is on and
+you haven't hidden its panel), the Sustain rows are in it; otherwise they get this window. During a creature's turn, a small window lists what it's
 Sustaining: spell effects with a sustained duration it gave (on itself or anyone on the scene) and placed areas that
 can be Sustained. Players see it on their own creatures' turns; the GM sees every turn. Drag it by its title.
 

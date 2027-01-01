@@ -61,11 +61,18 @@ function registerSettings() {
     reg("privateNpcSaves", { type: Boolean, default: true });
     reg("secretSaveOutcomes", { type: Boolean, default: true });
     reg("selfEffects", { type: Boolean, default: true });
-    const rerender = () => Turns.scheduleRender();
+    // the tracker and the Sustain window share Sustain: either changing redraws both
+    const rerender = () => {
+        Turns.scheduleRender();
+        Sustain.scheduleRender();
+    };
     reg("actionTracker", { type: Boolean, default: true, onChange: rerender });
     reg("trackerCountMoves", { type: Boolean, default: true });
     reg("trackerPanel", { type: Boolean, default: true, scope: "client", onChange: rerender });
-    const rerenderSustain = () => Sustain.scheduleRender();
+    const rerenderSustain = () => {
+        Sustain.scheduleRender();
+        Turns.scheduleRender();
+    };
     reg("sustainTracking", { type: Boolean, default: true, onChange: rerenderSustain });
     reg("sustainWindow", { type: Boolean, default: true, scope: "client", onChange: rerenderSustain });
     reg("flatChecks", { type: Boolean, default: true });
@@ -353,7 +360,7 @@ Hooks.once("ready", () => {
         Maneuvers.onTokenMoved(doc, changes, options).catch((err) => warn("Grapple", err));
         Auras.onTokenMoved(doc, changes, options).catch((err) => warn("Auras", err));
     });
-    for (const hook of ["updateCombat", "updateCombatant", "deleteCombat", "createCombat", "combatStart", "canvasReady", "createItem", "deleteItem", "updateItem"]) {
+    for (const hook of ["updateCombat", "updateCombatant", "deleteCombat", "createCombat", "combatStart", "canvasReady", "createItem", "deleteItem", "updateItem", "createRegion", "deleteRegion", "updateRegion"]) {
         Hooks.on(hook, () => Turns.scheduleRender());
     }
     Turns.scheduleRender();
