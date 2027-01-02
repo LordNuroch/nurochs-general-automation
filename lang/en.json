@@ -160,6 +160,10 @@
                 "name": "Hide an aura (GM tool)",
                 "hint": "The GM's token HUD gets an Aura visibility button: each of the creature's auras can be shown, hidden from players or hidden for everyone (its ring, texture and highlight; the aura still works)."
             },
+            "npcDying": {
+                "name": "NPCs that die like PCs (GM tool)",
+                "hint": "The GM's token HUD gets a heartbeat button on NPCs: it gives them a hidden effect, and at 0 Hit Points they go dying and unconscious like a player character (dying 2 on a critical), take recovery checks at the start of their turn with the results applied, and only die at their maximum dying value. Healed, they lose dying, gain wounded and wake."
+            },
             "removeDefeated": {
                 "name": "Defeated enemies leave the encounter",
                 "hint": "An enemy that drops to 0 Hit Points is marked defeated at once and removed from the combat tracker at the end of the current turn, so an undo or a reaction can still save it. Healed back above 0 later in the encounter, it returns at its old initiative. Creatures with regeneration are left alone."
@@ -630,6 +634,25 @@
         },
         "Lucky": {
             "Action": "That's My Number"
+        },
+        "NpcDying": {
+            "Title": "Dies like a PC",
+            "EffectName": "Dies like a PC",
+            "EffectText": "GM only: at 0 Hit Points this creature is dying, like a player character, instead of dead.",
+            "HudOn": "Dies like a PC: dying at 0 Hit Points, with recovery checks (hidden from players)",
+            "HudOff": "Dies like a PC is on: click to turn it off",
+            "Dropped": "down to 0 Hit Points",
+            "Damaged": "took damage while dying (+{n})",
+            "Now": "{name} is dying {value} (dies at {max}): {reason}.",
+            "Healed": "{name} is healed: no longer dying, wounded goes up, awake.",
+            "Stable": "{name} is stable: no longer dying, wounded goes up, still unconscious at 0 Hit Points.",
+            "Died": "{name} dies ({reason}).",
+            "Recovery": {
+                "criticalSuccess": "recovery check: critical success (−2)",
+                "success": "recovery check: success (−1)",
+                "failure": "recovery check: failure (+1)",
+                "criticalFailure": "recovery check: critical failure (+2)"
+            }
         },
         "AuraRings": {
             "Button": "Aura visibility",

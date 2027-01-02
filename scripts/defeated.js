@@ -12,6 +12,7 @@
  */
 
 import { MOD, setting, warn, isActiveGM } from "./util.js";
+import { diesLikePC } from "./npc-dying.js";
 
 const on = () => setting("enabled") !== false && setting("removeDefeated") !== false;
 const hpOf = (actor) => Number(actor?.system?.attributes?.hp?.value ?? actor?.hitPoints?.value);
@@ -21,6 +22,8 @@ const FLAG = "defeated"; // on the combat: { pending: [combatant ids], removed: 
 export function qualifies(actor) {
     if (!actor || actor.hasPlayerOwner || actor.type === "character" || actor.type === "familiar") return false;
     if (["hazard", "loot", "party", "vehicle"].includes(actor.type)) return false;
+    // the GM made it die like a PC: dying at 0 Hit Points, not dead (npc-dying.js says when it dies)
+    if (diesLikePC(actor) && !actor.statuses?.has?.("dead")) return false;
     const who = setting("removeDefeatedWho") ?? "enemies";
     if (who === "enemies" && actor.alliance === "party") return false;
     // regeneration keeps it from dying at 0 (until the right damage deactivates it): the GM's call
@@ -108,4 +111,19 @@ export async function onTurnChange(combat, changes) {
     for (const c of gone) state.removed[c.tokenId] = { tokenId: c.tokenId, sceneId: c.sceneId, actorId: c.actorId, initiative: c.initiative ?? null, hidden: !!c.hidden, name: c.name };
     await combat.setFlag(MOD, FLAG, state);
     if (gone.length) await combat.deleteEmbeddedDocuments("Combatant", gone.map((c) => c.id)).catch((err) => warn("Defeated: couldn't remove", err));
+}
+
+/** GM: it died (npc-dying.js): defeated now, and out of the encounter at the end of the turn like any defeated enemy */
+export async function defeatNow(actor) {
+    if (!on() || !isActiveGM()) return;
+    const combat = game.combat?.started ? game.combat : null;
+    if (!combat) return;
+    const combatants = (combat.combatants?.contents ?? [...(combat.combatants ?? [])]).filter((c) => c.actor === actor || (c.actorId === actor.id && !actor.isToken));
+    if (!combatants.length) return;
+    const state = stateOf(combat);
+    for (const c of combatants) {
+        if (!c.defeated) await c.update({ defeated: true }).catch((err) => warn("Defeated", err));
+        if (!state.pending.includes(c.id)) state.pending.push(c.id);
+    }
+    await combat.setFlag(MOD, FLAG, state);
 }

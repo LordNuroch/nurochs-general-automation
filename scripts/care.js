@@ -15,6 +15,7 @@
 import { MOD, SPELL_MOD, setting, t, warn, esc, isActiveGM, onAsk, onGM, askOwner, asGM, traitsOf } from "./util.js";
 import * as Turns from "./turns.js";
 import * as Sustain from "./sustain.js";
+import * as NpcDying from "./npc-dying.js";
 import { automationOn } from "./per-character.js";
 
 const on = (key) => setting("enabled") !== false && setting(key) !== false;
@@ -41,6 +42,11 @@ export async function onStartTurn(combatant) {
     const dying = dyingOf(actor);
     if (!dying || typeof actor.rollRecovery !== "function") return;
     const dc = 10 + (dying.value ?? dying.system?.value?.value ?? 1);
+    // an NPC the GM made die like a PC: roll it, and apply the result
+    if (NpcDying.diesLikePC(actor)) {
+        await NpcDying.recover(actor).catch((err) => warn("Recovery check", err));
+        return;
+    }
     if (!actor.hasPlayerOwner) {
         await actor.rollRecovery().catch((err) => warn("Recovery check", err));
         return;

@@ -617,6 +617,7 @@ left. Treat Wounds and Battle Medicine use the system's own immunity effects (ab
 | Roll Strike damage on a hit | everyone's Strikes |
 | Secret actions with saves get a public card | on |
 | Set targets button | on |
+| NPCs that die like PCs (GM tool) | on |
 | Show spell auras as rings | on |
 | Hide an aura (GM tool) | on |
 | Sustain window | on |
@@ -708,7 +709,17 @@ actions** (all on).
 ## Between the big moments (1.11.0)
 
 - **Recovery checks:** at the start of a dying creature's turn, its player is asked to roll the recovery check (DC 10 +
-  dying). The system applies the result. NPCs roll on the GM's screen.
+  dying). NPCs roll on the GM's screen. The system doesn't change dying from the result for player characters: the
+  player (or GM) adjusts it; for NPCs that die like PCs (below) the result is applied.
+- **NPCs that die like PCs (GM tool, 1.24.0):** on an NPC's token HUD (right-click the token), the heartbeat button
+  gives it a hidden effect; players don't see it on the token or in its effects. At 0 Hit Points that NPC goes
+  **dying** (1, or 2 if a critical hit or a critically failed save brought it down, plus its wounded value) and
+  **unconscious** instead of dead, and stays in the encounter. Damage while dying raises dying by 1 (2 on a critical).
+  Its recovery checks are rolled at the start of its turn and applied: critical success −2, success −1, failure +1,
+  critical failure +2. At dying 0 it's stable (wounded +1, still unconscious at 0 Hit Points); at its maximum dying (4,
+  less doomed) it dies, gets the dead marker and leaves the encounter like any defeated enemy. Healed above 0, it loses
+  dying, its wounded value goes up and it wakes. Each step posts a short GM-only line. Setting: "NPCs that die like
+  PCs (GM tool)" (on).
 - **Spells you didn't Sustain:** at the end of a caster's turn, spell effects they're Sustaining that weren't Sustained
   this turn (the action tracker's Sustain, or the Sustain action) are listed. They end, except the ones the caster
   unticks. A spell cast this turn isn't asked about. Lasting areas already ended on their own.

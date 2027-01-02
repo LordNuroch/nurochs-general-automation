@@ -356,3 +356,6 @@
 .nga-group-check .nga-group-tally { margin: 0.4em 0 0; font-size: 0.85em; color: var(--nga-muted, var(--color-text-secondary, inherit)); display: flex; flex-wrap: wrap; gap: 0.3em; align-items: center; }
 a.nga-group-pick { margin-left: 0.25em; padding: 0 0.2em; font-size: 0.85em; color: var(--nga-muted, var(--color-text-secondary, inherit)); cursor: pointer; }
 a.nga-group-pick:hover { color: var(--color-text-primary, inherit); }
+
+/* Token HUD: NPCs that die like PCs */
+#token-hud .control-icon.nga-npc-dying.active { color: #ff8080; border-color: #ff8080; }

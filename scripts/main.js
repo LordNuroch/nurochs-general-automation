@@ -22,6 +22,7 @@ import * as GroupChecks from "./group-checks.js";
 import * as Defeated from "./defeated.js";
 import * as Sustain from "./sustain.js";
 import * as AuraRings from "./aura-rings.js";
+import * as NpcDying from "./npc-dying.js";
 import * as Abilities from "./abilities.js";
 import * as Results from "./results.js";
 import * as Strikes from "./strikes.js";
@@ -102,6 +103,7 @@ function registerSettings() {
     reg("endOnKnockout", { type: Boolean, default: true });
     reg("dropOnKnockout", { type: Boolean, default: true });
     reg("recoveryChecks", { type: Boolean, default: true });
+    reg("npcDying", { type: Boolean, default: true });
     reg("sustainCheck", { type: Boolean, default: true });
     reg("encounterCleanup", { type: Boolean, default: true });
     reg("assistedRecovery", { type: Boolean, default: true });
@@ -198,7 +200,7 @@ Hooks.once("init", () => {
             { id: "turns", label: `${MOD}.SettingsWindow.Cat.turns`, keys: ["removeDefeated", "markDeadAtZero", "removeDefeatedWho", "reduceConditions", "ongoingSaves", "sustainTracking", "sustainWindow", "sustainCheck", "readiedActions", "actionTracker", "trackerCountMoves", "trackerPanel", "flatChecks", "selfFlatChecks", "allSpellsAuditory", "weaponSweep", "weaponBackswing", "weaponForceful", "weaponTwin"] },
             { id: "areas", label: `${MOD}.SettingsWindow.Cat.areas`, keys: ["autoPlaceAreas", "cleanupAreas", "spellAuraRings", "auraVisibility", "terrainHazards", "terrainBalance", "terrainIgnoreFromText", "terrainFromAbilities", "terrainMoveWarnings"] },
             { id: "afflictions", label: `${MOD}.SettingsWindow.Cat.afflictions`, keys: ["afflictions", "secretAfflictions", "treatWounds", "treatWoundsOptions", "battleMedicine", "potions", "otherConsumables", "breathing"] },
-            { id: "dying", label: `${MOD}.SettingsWindow.Cat.dying`, keys: ["endOnKnockout", "dropOnKnockout", "recoveryChecks"] },
+            { id: "dying", label: `${MOD}.SettingsWindow.Cat.dying`, keys: ["npcDying", "endOnKnockout", "dropOnKnockout", "recoveryChecks"] },
             { id: "exploration", label: `${MOD}.SettingsWindow.Cat.exploration`, keys: ["explorationEffects", "explorationRoll", "explorationRollSecret", "explorationClearOnCombat", "explorationClearOnRest", "stealthInitiative", "openNpcSheets", "partyVisionToggle", "fastHealingTime", "encounterCleanup", "tenMinuteRest"] },
             { id: "secret", label: `${MOD}.SettingsWindow.Cat.secret`, keys: ["secretRolls", "groupChecks", "blindWho", "blindAllSkills", "blindSkipSkills", "blindOnlySkills", "blindHiddenTokens", "hidePrivateGM", "hidePrivatePlayer"] },
             { id: "items", label: `${MOD}.SettingsWindow.Cat.items`, keys: ["cursedBags", "doublingRings"] },
@@ -242,6 +244,7 @@ Hooks.once("init", () => {
             takeTenMinutes: Rest.takeTenMinutes,
             automation: { on: PerCharacter.automationOn, off: PerCharacter.switchedOff, set: PerCharacter.setAutomation, openPanel: PerCharacter.openPanel },
             turns: { markSustained: Sustain.markSustained, sustainReminders: Turns.sustainReminders },
+            npcDying: { diesLikePC: NpcDying.diesLikePC, toggle: NpcDying.toggle, recover: NpcDying.recover },
             sustain: { sustainables: Sustain.sustainables, markSustained: Sustain.markSustained, sustainNow: Sustain.sustainNow, doneKeys: Sustain.doneKeys },
         };
     }
@@ -315,6 +318,7 @@ Hooks.once("ready", () => {
         await run(Outcomes.onSaveMessage, "Save");
         await run(Turns.onMessage, "Action tracker");
         await run(Sustain.onMessage, "Sustain");
+        await run(NpcDying.onMessage, "Dies like a PC");
         await run(Rules.onDamageTaken, "Rules");
         if (!own) return;
         await run(Outcomes.onCard, "Card");
@@ -380,7 +384,9 @@ Hooks.once("ready", () => {
         if (on()) AuraRings.refresh(token);
     });
     Hooks.on("renderTokenHUD", (hud, html) => {
-        if (on()) AuraRings.onRenderTokenHUD(hud, html);
+        if (!on()) return;
+        AuraRings.onRenderTokenHUD(hud, html);
+        NpcDying.onRenderTokenHUD(hud, html);
     });
     const ringsFor = (item) => {
         if (on() && item?.type === "effect" && item.actor) AuraRings.refreshActor(item.actor);
@@ -444,6 +450,7 @@ Hooks.once("ready", () => {
     });
     Hooks.on("updateActor", (actor, changes) => {
         if (on()) Encounter.onActorUpdate(actor, changes).catch((err) => warn("Exploration", err));
+        if (on()) NpcDying.onActorUpdate(actor, changes).catch((err) => warn("Dies like a PC", err));
         if (on()) Defeated.onActorUpdate(actor, changes).catch((err) => warn("Defeated", err));
     });
     Hooks.on("pf2e.restForTheNight", (actor) => {

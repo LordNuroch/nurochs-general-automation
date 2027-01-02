@@ -54,14 +54,14 @@ export function switchedOff(doc) {
     return MODULES.filter((m) => !automationOn(doc, m.key)).map((m) => m.key);
 }
 
-/** GM: set one switch for a player */
+/**
+ * GM: set one switch for a player. Switching on removes the key with Foundry's "-=" form: saving the object without
+ * it would be merged into the stored one, which keeps the old "off".
+ */
 export async function setAutomation(user, module, value) {
-    if (!game.user.isGM || !user?.setFlag) return false;
-    const now = { ...(user.getFlag(MOD, "automation") ?? {}) };
-    if (value) delete now[module];
-    else now[module] = false;
-    if (Object.keys(now).length) await user.setFlag(MOD, "automation", now);
-    else await user.unsetFlag(MOD, "automation");
+    if (!game.user.isGM || !user?.update) return false;
+    if (value) await user.update({ [`flags.${MOD}.automation.-=${module}`]: null });
+    else await user.update({ [`flags.${MOD}.automation.${module}`]: false });
     return true;
 }
 
